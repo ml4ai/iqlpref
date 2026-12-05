@@ -1813,7 +1813,6 @@ def load_pt_reward_model(model_dir: str, device: str = "cpu") -> nn.Module:
     return model
 
 
-@pyrallis.wrap()
 def _base_dataset(env, env_name):
     """The task-reward dataset: D4RL's qlearning_dataset, or for a robomimic env PT's own
     flattening of the robomimic file (robomimic_env.qlearning_robomimic; §14.187, §14.191)."""
@@ -1824,6 +1823,7 @@ def _base_dataset(env, env_name):
     return d4rl.qlearning_dataset(env)
 
 
+@pyrallis.wrap()
 def train(config: TrainConfig):
     if torch.cuda.is_available():
         torch.backends.cudnn.benchmark = True
