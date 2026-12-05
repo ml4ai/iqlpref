@@ -1,0 +1,5 @@
+# The replication's repair lane EJ (handoff §14.197): the 3 cells whose second-wave seeds crashed under the
+# 899c540 decorator bug, re-run whole as fresh sweeps of the unchanged files (§14.73's rule).  GPUs "1 2 3 4 5".
+repl:std_r64_antmaze_large_play_nmr@repl
+repl:cand_r64_antmaze_large_play_nmr@repl
+repl:cand_r64_antmaze_large_play_ens_mean@repl
