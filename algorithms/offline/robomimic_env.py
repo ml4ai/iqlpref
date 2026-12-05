@@ -161,9 +161,13 @@ def _registered():
 if gym.register is not None:
     for _t in TASKS:
         _id = f"robomimic-{_t}-mh-v0"
-        if _id not in _registered():
-            gym.register(id=_id, entry_point="robomimic_env:RobomimicEnv", kwargs={"task": _t},
-                         max_episode_steps=HORIZON)
+        try:
+            if _id not in _registered():
+                gym.register(id=_id, entry_point="robomimic_env:RobomimicEnv", kwargs={"task": _t},
+                             max_episode_steps=HORIZON)
+        except Exception as _e:         # noqa: BLE001  never break an importer over registration
+            import warnings
+            warnings.warn(f"could not register {_id}: {type(_e).__name__}: {_e}")
 
 
 def _pt_reference_loop(path, obs_keys=PT_OBS_KEYS):

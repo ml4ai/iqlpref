@@ -47,7 +47,11 @@ import tempfile
 import reward_label_cache as _rlc
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import robomimic_env  # noqa: E402  registers robomimic-{lift,can,square}-mh-v0 (handoff §14.192)
+try:                    # registers robomimic-{lift,can,square}-mh-v0 (handoff §14.192).  Guarded: a
+    import robomimic_env  # noqa: E402  robomimic problem must never break a D4RL (AntMaze) run.
+except Exception as _e:  # noqa: BLE001
+    robomimic_env = None
+    warnings.warn(f"robomimic support unavailable ({type(_e).__name__}: {_e}); D4RL runs are unaffected")
 
 from optbnn.bnn.nets.mlp import MLP as RewardMLP
 from optbnn.bnn.nets.pref_trans import PT as RewardPT
@@ -1806,7 +1810,9 @@ def load_pt_reward_model(model_dir: str, device: str = "cpu") -> nn.Module:
 def _base_dataset(env, env_name):
     """The task-reward dataset: D4RL's qlearning_dataset, or for a robomimic env PT's own
     flattening of the robomimic file (robomimic_env.qlearning_robomimic; §14.187, §14.191)."""
-    if robomimic_env.is_robomimic(env_name):
+    if str(env_name).startswith("robomimic-"):
+        if robomimic_env is None:
+            raise RuntimeError("robomimic env requested but robomimic_env failed to import (see the warning above)")
         return robomimic_env.qlearning_robomimic(robomimic_env.dataset_path(env_name))
     return d4rl.qlearning_dataset(env)
 
@@ -1815,7 +1821,7 @@ def train(config: TrainConfig):
     if torch.cuda.is_available():
         torch.backends.cudnn.benchmark = True
 
-    if robomimic_env.is_robomimic(config.env) and (config.reward_model_path or config.heuristic_reward):
+    if str(config.env).startswith("robomimic-") and (config.reward_model_path or config.heuristic_reward):
         raise NotImplementedError(
             "robomimic: only the task and trivial references are built (§14.185 step 1); a learned or "
             "heuristic reward on robomimic is Study 2's, not yet built")
