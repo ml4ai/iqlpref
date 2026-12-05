@@ -46,6 +46,9 @@ import tempfile
 
 import reward_label_cache as _rlc
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import robomimic_env  # noqa: E402  registers robomimic-{lift,can,square}-mh-v0 (handoff §14.192)
+
 from optbnn.bnn.nets.mlp import MLP as RewardMLP
 from optbnn.bnn.nets.pref_trans import PT as RewardPT
 from optbnn.bnn.nets.nmr import NMR as RewardNMR
@@ -1800,10 +1803,22 @@ def load_pt_reward_model(model_dir: str, device: str = "cpu") -> nn.Module:
 
 
 @pyrallis.wrap()
+def _base_dataset(env, env_name):
+    """The task-reward dataset: D4RL's qlearning_dataset, or for a robomimic env PT's own
+    flattening of the robomimic file (robomimic_env.qlearning_robomimic; §14.187, §14.191)."""
+    if robomimic_env.is_robomimic(env_name):
+        return robomimic_env.qlearning_robomimic(robomimic_env.dataset_path(env_name))
+    return d4rl.qlearning_dataset(env)
+
+
 def train(config: TrainConfig):
     if torch.cuda.is_available():
         torch.backends.cudnn.benchmark = True
 
+    if robomimic_env.is_robomimic(config.env) and (config.reward_model_path or config.heuristic_reward):
+        raise NotImplementedError(
+            "robomimic: only the task and trivial references are built (§14.185 step 1); a learned or "
+            "heuristic reward on robomimic is Study 2's, not yet built")
     env = gym.make(config.env)
 
     state_dim = env.observation_space.shape[0]
@@ -1861,7 +1876,7 @@ def train(config: TrainConfig):
             f" mean {float(_r.mean()):.6g}"
         )
     elif config.heuristic_reward is not None:
-        dataset = d4rl.qlearning_dataset(env)
+        dataset = _base_dataset(env, config.env)
         dataset["rewards"] = heuristic_rewards(dataset, config.heuristic_reward)
         # Gauged exactly as a learned reward is: it stands in for one.
         _gauge_c = gauge_reward(dataset, config.gauge_reward)
@@ -1871,13 +1886,13 @@ def train(config: TrainConfig):
             f"subtracted {_gauge_c:.6g} -> range [{float(_r.min()):.6g}, {float(_r.max()):.6g}]"
         )
     elif config.trivial_reward is not None:
-        dataset = d4rl.qlearning_dataset(env)
+        dataset = _base_dataset(env, config.env)
         dataset["rewards"], _c = trivial_rewards(dataset, config.trivial_reward)
         # NOT gauged: max0 would turn the mean constant into zero.
         print(f"[trivial_reward] {config.trivial_reward}: {_c:.6g} on all "
               f"{len(dataset['rewards'])} transitions (not gauged)")
     else:
-        dataset = d4rl.qlearning_dataset(env)
+        dataset = _base_dataset(env, config.env)
 
     if config.normalize_reward:
         modify_reward(dataset, config.env, config.normalize_reward,
