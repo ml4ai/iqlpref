@@ -25,8 +25,8 @@ PT's labels are pickles; they are read with a RESTRICTED unpickler that admits o
 arrays and builtin containers, so a pickle cannot run code.
 
 ON THE BOX, from ~/iqlpref (downloads are separate box commands; see handoff §14.186):
-    python results/addsel_step0.py --pt-dir <PreferenceTransformer clone> \\
-        --robomimic-root <dir holding lift/ can/ square/> [--query-len 100]
+    python results/addsel_step0.py --pt-dir ~/PreferenceTransformer \\
+        --robomimic-root ~/robomimic [--query-len 100]
     -> prints the report; writes exp/addsel_step0/step0.json (copy it, and the printout, over)
     /opt/anaconda3/envs/irl/bin/python results/addsel_step0.py --selftest
 """
