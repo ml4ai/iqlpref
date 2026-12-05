@@ -81,6 +81,7 @@ def replay(task, path, n_demos, out=print):
                 env.sim.reset()
             env.sim.set_state_from_flattened(states[0])
             env.sim.forward()
+            RE.activate_robomimic_observables(env)          # the rebuilt model may have reset them
             o0 = e._flat(_obs_now(env))
             d0 = RE._flat_obs(g["obs"], RE.PT_OBS_KEYS, slice(0, 1))[0]
             errs, success = [], False

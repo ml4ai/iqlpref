@@ -101,6 +101,57 @@ def env_meta(path):
         return json.loads(f["data"].attrs["env_args"])
 
 
+def compat_for_robosuite_1_2():
+    """robosuite 1.2.0 (2020) on Python 3.12 / numpy 2 (handoff §14.194): it still uses names those
+    removed -- collections.Iterable etc. (moved to collections.abc in Python 3.10) and numpy's
+    np.float / np.int / np.bool aliases (removed in numpy 1.24).  Restore them as aliases, only if
+    missing, before robosuite is imported.  Adds names; changes nothing that exists."""
+    import collections
+    import collections.abc
+    added = []
+    for name in ("Iterable", "Mapping", "MutableMapping", "Sequence", "MutableSequence", "Callable",
+                 "Set", "MutableSet", "Hashable"):
+        if not hasattr(collections, name):
+            setattr(collections, name, getattr(collections.abc, name))
+            added.append(f"collections.{name}")
+    import warnings
+    for name, typ in (("float", float), ("int", int), ("bool", bool), ("object", object), ("complex", complex)):
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                getattr(np, name)
+        except AttributeError:
+            setattr(np, name, typ)
+            added.append(f"np.{name}")
+    return added
+
+
+def activate_robomimic_observables(env):
+    """robosuite >= 1.2 computes joint positions and eef velocities but leaves them inactive by
+    default; robomimic's own EnvRobosuite switches on every observable whose name contains
+    "joint_pos" or "eef_vel", and that is how they are in the robomimic data.  Do the same."""
+    names = getattr(env, "observation_names", None)
+    if names is None or not hasattr(env, "modify_observable"):
+        return []
+    on = sorted(n for n in names if "joint_pos" in n or "eef_vel" in n)
+    for n in on:
+        env.modify_observable(observable_name=n, attribute="active", modifier=True)
+    return on
+
+
+def fresh_observation(env, fallback=None):
+    """The env's observation dict recomputed now (robosuite >= 1.2: _get_observations(force_update))."""
+    f = getattr(env, "_get_observations", None)
+    if f is None:
+        return fallback
+    for kw in ({"force_update": True}, {}):
+        try:
+            return f(**kw)
+        except TypeError:
+            continue
+    return fallback
+
+
 class RobomimicEnv(gym.Env):
     """The dataset's robosuite env with PT's flat observation, a success reward and HORIZON."""
 
@@ -115,12 +166,14 @@ class RobomimicEnv(gym.Env):
         kw.update(has_renderer=False, has_offscreen_renderer=False, use_camera_obs=False,
                   ignore_done=True, reward_shaping=False)
         if _make is None:
+            self.compat_added = compat_for_robosuite_1_2()
             import robosuite
             _make = robosuite.make
         self.env = _make(self.meta["env_name"], **kw)
+        self.activated = activate_robomimic_observables(self.env)
         low, high = self.env.action_spec
         self.action_space = gym.spaces.Box(np.asarray(low, np.float32), np.asarray(high, np.float32))
-        dim = self._flat(self.env.reset()).shape[0]
+        dim = self.reset().shape[0]
         self.observation_space = gym.spaces.Box(-np.inf, np.inf, (dim,), np.float32)
         self.t = 0
 
@@ -137,7 +190,10 @@ class RobomimicEnv(gym.Env):
 
     def reset(self):
         self.t = 0
-        return self._flat(self.env.reset())
+        od = self.env.reset()
+        if activate_robomimic_observables(self.env):            # a hard reset may rebuild the observables
+            od = fresh_observation(self.env, od)
+        return self._flat(od)
 
     def step(self, action):
         od, _, _, info = self.env.step(np.asarray(action, np.float64))
@@ -234,10 +290,16 @@ def selftest():
             action_spec = (-np.ones(7), np.ones(7))
 
             def __init__(self, name, **kw):
-                self.name, self.kw, self.n = name, kw, 0
+                self.name, self.kw, self.n, self.active = name, kw, 0, set()
+                self.observation_names = {k for k in dims if k != "object"} | {"object-state"}
+
+            def modify_observable(self, observable_name, attribute, modifier):
+                assert attribute == "active" and modifier is True
+                self.active.add(observable_name)
 
             def _obs(self):
-                od = {k: np.full(n, float(self.n)) for k, n in dims.items() if k != "object"}
+                hidden = {k for k in dims if ("joint_pos" in k or "eef_vel" in k) and k not in self.active}
+                od = {k: np.full(n, float(self.n)) for k, n in dims.items() if k != "object" and k not in hidden}
                 od["object-state"] = np.full(10, float(self.n))
                 return od
 
@@ -259,6 +321,16 @@ def selftest():
             return made["e"]
 
         e = RobomimicEnv("lift", path=p, _make=mk)
+        assert e.activated == ["robot0_eef_vel_lin", "robot0_joint_pos", "robot0_joint_pos_cos", "robot0_joint_pos_sin"], e.activated
+        bare = Fake("Lift")                                        # without activation, robosuite 1.2's failure
+        try:
+            e._flat(bare.reset())
+            raise AssertionError("inactive joint_pos was not missing")
+        except KeyError:
+            pass
+        import collections
+        compat_for_robosuite_1_2()
+        assert collections.Iterable is __import__("collections.abc").abc.Iterable and np.float is float
         assert made["e"].name == "Lift" and made["e"].kw["ignore_done"] and not made["e"].kw["has_renderer"]
         assert made["e"].kw["robots"] == ["Panda"] and made["e"].kw["reward_shaping"] is False
         o = e.reset()
