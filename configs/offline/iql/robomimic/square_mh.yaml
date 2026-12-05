@@ -1,0 +1,32 @@
+# IQL on robomimic square (mh, low_dim, v0.1) -- gp_reward-priors HANDOFF §14.185 step 1, §14.196.
+# Hyperparameters: PT's robosuite setting, its configs/adroit_config.py (read 2026-12-05):
+#   actor/value/critic lr 3e-4, hidden (256, 256), discount 0.99, expectile 0.7 (iql_tau),
+#   temperature 0.5 (beta), actor dropout 0.1, target rate 0.005; batch 256, 1M steps, horizon 500
+#   (robomimic_env.HORIZON).  No state normalization (PT's jaxrl IQL has none).
+# Terminals mark success (§14.187), so they are dropped (§14.185, §14.191); the task reward is the
+# sparse 0/1 success reward, unnormalized.  Evaluation: 50 rollouts (§14.185; PT's README uses 10).
+actor_dropout: 0.1
+actor_lr: 3e-4
+batch_size: 256
+beta: 0.5
+buffer_size: 2000000
+checkpoints_path: null
+device: cuda
+discount: 0.99
+drop_terminals: true
+env: robomimic-square-mh-v0
+eval_freq: 5000
+group: iql-robomimic-square-mh-addsel
+iql_deterministic: false
+iql_tau: 0.7
+load_model: ''
+max_timesteps: 1000000
+n_episodes: 50
+name: IQL
+normalize: false
+normalize_reward: 0
+project: IQL-pref
+qf_lr: 3e-4
+seed: 0
+tau: 0.005
+vf_lr: 3e-4

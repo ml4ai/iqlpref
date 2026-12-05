@@ -1,0 +1,7 @@
+# §14.185 step 1 (handoff §14.196): lane FA, 5 sweeps of 5 runs, seeds 201-205.
+# Launched by queues/addsel_launch.sh. GPUs "0 1 2 3 4".
+addsel:task_hopper_medium_replay
+addsel:zero_hopper_medium_replay
+addsel:mean_hopper_medium_replay
+addsel:task_walker2d_medium_replay
+addsel:zero_walker2d_medium_replay

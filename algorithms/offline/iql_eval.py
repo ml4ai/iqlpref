@@ -148,6 +148,12 @@ class TrainConfig:
     drop_terminals: bool = False
     heuristic_reward: Optional[str] = None
     trivial_reward: Optional[str] = None
+    # trivial_task_scale (handoff §14.196): 0 (default, every run before §14.196) = the "mean"
+    # constant is the RAW task reward's mean.  k > 0 = the mean of the task reward AFTER
+    # modify_reward at index k, so the constant sits on the scale the task-reward run trains on
+    # (locomotion: 1000 / (max return - min return), §14.185).  normalize_reward stays 0 for the
+    # trivial run itself (a zero reward has no return range).  Ignored for "zero".
+    trivial_task_scale: int = 0
     # Log every evaluation episode's FINAL torso (x, y), raw (un-normalized), its
     # success and length, to final_positions.csv in the wandb run (§13.14.14).
     # Diagnostic only; OFF by default.
@@ -598,14 +604,15 @@ def heuristic_rewards(dataset, mode="path_length"):
     return np.linalg.norm(n - o, axis=1).astype(np.float32)
 
 
-def trivial_rewards(dataset, mode):
+def trivial_rewards(dataset, mode, mean_value=None):
     """Constant per-transition reward (handoff §14.2 item 2), from the dataset's
-    own task reward: "zero" -> 0, "mean" -> its mean over every transition."""
+    own task reward: "zero" -> 0, "mean" -> its mean over every transition (or
+    ``mean_value``, the rescaled task reward's mean, §14.196)."""
     r = np.asarray(dataset["rewards"], dtype=np.float32)
     if mode == "zero":
         c = 0.0
     elif mode == "mean":
-        c = float(r.mean())
+        c = float(r.mean()) if mean_value is None else float(mean_value)
     else:
         raise ValueError(f"unknown trivial reward {mode!r}")
     return np.full_like(r, c, dtype=np.float32), c
@@ -1893,7 +1900,13 @@ def train(config: TrainConfig):
         )
     elif config.trivial_reward is not None:
         dataset = _base_dataset(env, config.env)
-        dataset["rewards"], _c = trivial_rewards(dataset, config.trivial_reward)
+        _task_mean = None
+        if config.trivial_task_scale and config.trivial_reward == "mean":
+            # the task reward rescaled as its own run rescales it (§14.196); only its mean is kept
+            _tmp = {"rewards": np.array(dataset["rewards"], dtype=np.float64), "terminals": dataset["terminals"]}
+            modify_reward(_tmp, config.env, config.trivial_task_scale, split=config.return_range_split)
+            _task_mean = float(_tmp["rewards"].mean())
+        dataset["rewards"], _c = trivial_rewards(dataset, config.trivial_reward, mean_value=_task_mean)
         # NOT gauged: max0 would turn the mean constant into zero.
         print(f"[trivial_reward] {config.trivial_reward}: {_c:.6g} on all "
               f"{len(dataset['rewards'])} transitions (not gauged)")

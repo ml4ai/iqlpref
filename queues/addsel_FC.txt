@@ -1,0 +1,7 @@
+# §14.185 step 1 (handoff §14.196): lane FC, 5 sweeps of 5 runs, seeds 201-205.
+# Launched by queues/addsel_launch.sh. GPUs "0 1 3 4 5".
+addsel:zero_can_mh
+addsel:mean_can_mh
+addsel:task_square_mh
+addsel:zero_square_mh
+addsel:mean_square_mh
