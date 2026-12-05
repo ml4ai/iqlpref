@@ -16,6 +16,16 @@
       and how many cross an episode / demo boundary.  A version under which every segment
       fits and none crosses is consistent with the labels; a candidate with no consistent
       version leaves the list (§14.185: the labels are not repaired).
+  (3b) CONTENT CHECK (§14.188, --amend188).  A parameter-free rule's agreement with the human labels
+      under PT's loading against every alternative loading: locomotion, the larger task-reward sum
+      (PT's scripted teacher); robomimic, the farther net move of the target object (the first 3
+      dims of `object`, its position), with the success-reward sum beside it.  Ties and pairs the
+      rule cannot order are dropped and counted.  CONFIRMED if PT's loading beats 50% (exact
+      one-sided binomial, 0.025) and every alternative.  Label convention from PT's
+      load_queries_with_indices: 0 = the FIRST segment (indices_num*) preferred, 1 = the second,
+      -1 = tie.  Also: each segment that crosses a demo boundary under PT's flattening, with its
+      demo, offset and overrun (the off-by-one question of §14.187).  Can/Square's straddling
+      pair is excluded from their agreement count, and the exclusion reported.
   CROSS-CHECK: the same tie count on PT's AntMaze labels, against our measured tie rates
       (large_play 64%, medium_diverse 29%, §14.2), so the label decoding is validated on data
       whose answer is known.
@@ -28,6 +38,8 @@ ON THE BOX, from ~/iqlpref (downloads are separate box commands; see handoff §1
     python results/addsel_step0.py --pt-dir ~/PreferenceTransformer \\
         --robomimic-root ~/robomimic [--query-len 100]
     -> prints the report; writes exp/addsel_step0/step0.json (copy it, and the printout, over)
+    python results/addsel_step0.py --amend188 --pt-dir ~/PreferenceTransformer --robomimic-root ~/robomimic
+    -> the §14.188 content check and the crossing detail only; writes exp/addsel_step0/step0_188.json
     /opt/anaconda3/envs/irl/bin/python results/addsel_step0.py --selftest
 """
 
@@ -349,6 +361,153 @@ def run(pt_dir, robo_root, qlen, out=print, loco_versions=d4rl_versions):
     return rep
 
 
+# --------------------------------------------------------------------------
+# §14.188: the content check, and the crossing detail
+# --------------------------------------------------------------------------
+PT_LOADING = {"loco": "d4rl qlearning_dataset", "robo": "file_order,drop_last"}
+FIRST_PREFERRED = 0                    # PT: saved label 0 -> [1, 0], the first segment (indices_num*)
+
+
+def binom_greater(k, n):
+    """Exact one-sided P(X >= k), X ~ Binomial(n, 1/2)."""
+    from math import comb
+    return float(sum(comb(n, i) for i in range(k, n + 1)) / 2 ** n) if n else float("nan")
+
+
+def agreement(lab, score, exclude=()):
+    """The rule (higher score preferred) against the human labels.  Ties (label -1), unorderable
+    pairs (equal scores) and the excluded pairs are dropped and counted."""
+    y = np.asarray(lab["labels"], float).reshape(-1)
+    s1 = np.array([score(int(a)) for a in lab["idx1"]])
+    s2 = np.array([score(int(b)) for b in lab["idx2"]])
+    ex = np.zeros(len(y), bool)
+    ex[list(exclude)] = True
+    nontie = np.isin(y, (0.0, 1.0))
+    order = s1 != s2
+    use = nontie & order & ~ex
+    agree = ((s1 > s2) == (y == FIRST_PREFERRED))[use]
+    n, k = int(use.sum()), int(agree.sum())
+    return {"n": n, "agree": k, "rate": k / n if n else float("nan"), "p_greater": binom_greater(k, n),
+            "ties": int((~nontie).sum()), "unorderable": int((nontie & ~order & ~ex).sum()), "excluded": int(ex.sum())}
+
+
+def crossing_detail(starts, qlen, ends, keys):
+    """Each segment crossing a boundary: its demo, offset in the demo, the demo's kept length, overrun."""
+    s = np.asarray(starts, int).reshape(-1)
+    ends = np.asarray(ends, int)
+    out = []
+    for j, a in enumerate(s):
+        e = int(np.searchsorted(ends, a, side="right"))
+        if e >= len(ends):
+            continue
+        b0 = int(ends[e - 1]) if e else 0
+        if a + qlen > ends[e]:
+            out.append({"pair": j, "demo": keys[e], "offset": int(a - b0), "kept_len": int(ends[e] - b0),
+                        "overrun": int(a + qlen - ends[e])})
+    return out
+
+
+def d4rl_arrays(env_name):
+    """{loading: (ends, rewards)} for get_dataset() and qlearning_dataset()."""
+    import d4rl
+    import gym
+    env = gym.make(env_name)
+    ends, _ = d4rl_versions(env_name)
+    raw, q = env.get_dataset(), d4rl.qlearning_dataset(env)
+    return {"d4rl get_dataset": (ends["get_dataset"], np.asarray(raw["rewards"], float)),
+            "d4rl qlearning_dataset": (ends["qlearning_dataset"], np.asarray(q["rewards"], float))}
+
+
+def robomimic_arrays(path):
+    """{flattening: (ends, object position [N, 3], rewards [N], demo keys)}, and a sanity number."""
+    import h5py
+    with h5py.File(path, "r") as f:
+        g = f["data"]
+        keys = list(g.keys())
+        pos = {k: np.asarray(g[k]["obs"]["object"][:, :3], float) for k in keys}
+        rew = {k: np.asarray(g[k]["rewards"], float) for k in keys}
+    out = {}
+    for oname, ks in (("natural", sorted(keys, key=natural_key)), ("file", keys)):
+        for keep in (True, False):
+            sl = (lambda a: a) if keep else (lambda a: a[:-1])
+            P = np.concatenate([sl(pos[k]) for k in ks])
+            R = np.concatenate([sl(rew[k]) for k in ks])
+            ends = boundaries_from_lengths([len(sl(rew[k])) for k in ks])
+            out[f"{oname}_order,{'all_steps' if keep else 'drop_last'}"] = (ends, P, R, ks)
+    moved = float(np.mean([np.linalg.norm(pos[k][-1] - pos[k][0]) > 0.01 for k in keys]))   # dims 0-2 a position?
+    return out, moved
+
+
+def verdict_188(res, pt_name):
+    if pt_name not in res:
+        return "PT's loading not measured"
+    pt = res[pt_name]
+    others = [v["rate"] for k, v in res.items() if k != pt_name]
+    ok = pt["p_greater"] < 0.025 and pt["rate"] > 0.5 and all(pt["rate"] > r for r in others)
+    return "CONFIRMED" if ok else "NOT confirmed -- the author decides (§14.188; nothing is changed)"
+
+
+def run_188(pt_dir, robo_root, qlen, out=print, loco_arrays=d4rl_arrays):
+    rep = {"query_len": qlen, "convention": "label 0 = first segment (indices_num*) preferred", "candidates": {}}
+    dirs = find_label_dirs(pt_dir)
+    out(f"§14.188 CONTENT CHECK and §14.187 CROSSING DETAIL (no IQL, no learned reward).  query_len {qlen}")
+    out("label convention (PT's load_queries_with_indices): 0 = the first segment preferred, 1 = the second, -1 = tie")
+    for cand, key in list(LOCO.items()) + list(ROBO.items()):
+        m = match_dirs(dirs, key)
+        if not m:
+            out(f"\n=== {cand}: no PT label directory")
+            continue
+        lab = load_labels(dirs[m[0]])
+        c = rep["candidates"][cand] = {"label_dir": m[0], "rule": {}, "descriptive": {}}
+        out(f"\n=== {cand} ({m[0]})")
+        if cand in LOCO:
+            try:
+                arrs = loco_arrays(cand)
+            except Exception as e:                                  # noqa: BLE001
+                out(f"  D4RL could not be loaded ({type(e).__name__}: {str(e)[:160]})")
+                continue
+            for name, (ends, r) in arrs.items():
+                cs = np.r_[0.0, np.cumsum(r)]
+                c["rule"][name] = agreement(lab, lambda a, cs=cs: cs[a + qlen] - cs[a])
+            pt_name, rule_txt = PT_LOADING["loco"], "larger task-reward sum"
+        else:
+            files = sorted(glob.glob(os.path.join(robo_root, cand, "**", "low_dim*.hdf5"), recursive=True))
+            files = [f for f in files if "/mh/" in f.replace(os.sep, "/")]
+            if not files:
+                out(f"  no robomimic file under {os.path.join(robo_root, cand)}")
+                continue
+            rel = os.path.relpath(files[0], robo_root)
+            arrs, moved = robomimic_arrays(files[0])
+            c["file"], c["object_moved_frac"] = rel, moved
+            out(f"  {rel}: the object (dims 0-2 of `object`) moves > 1 cm over the demo in {moved:.0%} of demos "
+                f"(every demo succeeds, so ~100% supports reading dims 0-2 as its position)")
+            ends_pt, _, _, keys_pt = arrs[PT_LOADING["robo"]]
+            cross = [dict(x, member=mm) for mm, st in (("seg1", lab["idx1"]), ("seg2", lab["idx2"]))
+                     for x in crossing_detail(st, qlen, ends_pt, keys_pt)]
+            c["crossing_under_pt"] = cross
+            for x in cross:
+                out(f"  crossing under PT's flattening: pair {x['pair']} ({x['member']}), {x['demo']}: starts at offset "
+                    f"{x['offset']} of {x['kept_len']} kept steps -> overruns into the next demo by {x['overrun']} step(s)")
+            if not cross:
+                out("  no segment crosses a demo boundary under PT's flattening")
+            excl = sorted({x["pair"] for x in cross})
+            for name, (ends, P, R, _) in arrs.items():
+                c["rule"][name] = agreement(lab, lambda a, P=P: float(np.linalg.norm(P[a + qlen - 1] - P[a])), excl)
+                cs = np.r_[0.0, np.cumsum(R)]
+                c["descriptive"][name] = agreement(lab, lambda a, cs=cs: cs[a + qlen] - cs[a], excl)
+            pt_name, rule_txt = PT_LOADING["robo"], "farther net move of the object"
+        for name, a in c["rule"].items():
+            tag = "  <- PT's loading" if name == pt_name else ""
+            d = c["descriptive"].get(name)
+            out(f"  {name:30s} rule ({rule_txt}): {a['agree']}/{a['n']} = {a['rate']:.3f}, p = {a['p_greater']:.2g} "
+                f"[ties {a['ties']}, unorderable {a['unorderable']}, excluded {a['excluded']}]{tag}"
+                + (f"\n  {'':30s} success-reward sum (descriptive): {d['agree']}/{d['n']} = {d['rate']:.3f} "
+                   f"[unorderable {d['unorderable']}]" if d else ""))
+        c["verdict"] = verdict_188(c["rule"], pt_name)
+        out(f"  -> {c['verdict']}")
+    return rep
+
+
 def selftest():
     import tempfile
     import h5py
@@ -425,6 +584,70 @@ def selftest():
         assert rep["candidates"]["walker2d-medium-replay-v2"]["error"] == "no PT label directory"
         assert rep["pt_loader"]["source"].startswith("def qlearning_robosuite_dataset") and "range(traj_len - 1)" in rep["pt_loader"]["source"]
         assert "def other" not in rep["pt_loader"]["source"]
+    # §14.188: the binomial tail, agreement, crossing detail, and a full synthetic content check
+    assert abs(binom_greater(8, 10) - 56 / 1024) < 1e-12 and binom_greater(0, 4) == 1.0
+    lab = {"idx1": np.array([0, 10, 20, 30]), "idx2": np.array([5, 15, 25, 35]), "labels": np.array([0, 1, -1, 0])}
+    sc = {0: 2, 5: 1, 10: 1, 15: 3, 20: 0, 25: 0, 30: 4, 35: 4}
+    a = agreement(lab, lambda x: sc[x])
+    assert a["n"] == 2 and a["agree"] == 2 and a["ties"] == 1 and a["unorderable"] == 1, a
+    a = agreement(lab, lambda x: sc[x], exclude=[0])
+    assert a["n"] == 1 and a["excluded"] == 1, a
+    lab["labels"] = np.array([1, 0, -1, 0])                     # the convention flipped: both disagree
+    assert agreement(lab, lambda x: sc[x])["agree"] == 0
+    cd = crossing_detail([0, 55, 61], 10, boundaries_from_lengths([30, 30, 30]), ["d0", "d1", "d2"])
+    assert len(cd) == 1 and cd[0]["demo"] == "d1" and cd[0]["offset"] == 25 and cd[0]["overrun"] == 5, cd
+    with tempfile.TemporaryDirectory() as d:
+        rng = np.random.default_rng(1)
+        hl = os.path.join(d, "pt", "human_label")
+        # locomotion: labels follow the reward sums under the "qlearning" loading only (85% of the time)
+        n_pairs, q = 200, 10
+        r_q = rng.normal(0, 1, 5000)
+        r_raw = np.r_[r_q[:1000], rng.normal(0, 1, 7), r_q[1000:]]   # rows inserted: later segments shift
+        s1 = rng.integers(0, 4900, n_pairs)
+        s2 = rng.integers(0, 4900, n_pairs)
+        cs = np.r_[0, np.cumsum(r_q)]
+        y = np.where(cs[s1 + q] - cs[s1] > cs[s2 + q] - cs[s2], 0.0, 1.0)
+        flip = rng.random(n_pairs) < 0.15
+        y[flip] = 1 - y[flip]
+        os.makedirs(os.path.join(hl, "hopper-medium-replay-v2"))
+        for nm, v in (("indices_num500", s1), ("indices_2_num500", s2), ("label_human", y)):
+            pickle.dump(v, open(os.path.join(hl, "hopper-medium-replay-v2", nm), "wb"))
+        # robomimic: 50 demos of 41 steps; labels follow the object's net move under file order, drop last
+        rf = os.path.join(d, "robo", "lift", "mh", "low_dim.hdf5")
+        os.makedirs(os.path.dirname(rf))
+        with h5py.File(rf, "w") as f:
+            g = f.create_group("data")
+            for i in range(50):
+                dm = g.create_group(f"demo_{i}")
+                dm.create_dataset("obs/object", data=np.cumsum(rng.normal(0, 0.02, (41, 10)), 0))
+                r = np.zeros(41)
+                r[-3:] = 1
+                dm["rewards"], dm["dones"] = r, r.copy()
+        arrs, moved = robomimic_arrays(rf)
+        ends, P, _, keys = arrs["file_order,drop_last"]
+        demo_starts = np.r_[0, ends[:-1]]
+        t1 = np.array([demo_starts[i % 50] + rng.integers(0, 40 - q + 1) for i in range(300)])
+        t2 = np.array([demo_starts[(i * 7) % 50] + rng.integers(0, 40 - q + 1) for i in range(300)])
+        t1[0] = demo_starts[3] + 40 - q + 1                     # one segment overruns by one step
+        disp = lambda a: np.linalg.norm(P[a + q - 1] - P[a])
+        yl = np.array([0.0 if disp(a) > disp(b) else 1.0 for a, b in zip(t1, t2)])
+        os.makedirs(os.path.join(hl, "Lift_mh_q100"))
+        for nm, v in (("indices_num500_q100", t1), ("indices_2_num500_q100", t2), ("label_human", yl)):
+            pickle.dump(v, open(os.path.join(hl, "Lift_mh_q100", nm), "wb"))
+        stub = lambda env: {"d4rl get_dataset": (boundaries_from_lengths([5007]), r_raw),
+                            "d4rl qlearning_dataset": (boundaries_from_lengths([5000]), r_q)}
+        lines = []
+        r188 = run_188(os.path.join(d, "pt"), os.path.join(d, "robo"), q, out=lines.append, loco_arrays=stub)
+        txt = "\n".join(lines)
+        h = r188["candidates"]["hopper-medium-replay-v2"]
+        assert h["verdict"] == "CONFIRMED", txt
+        assert h["rule"]["d4rl qlearning_dataset"]["rate"] > h["rule"]["d4rl get_dataset"]["rate"] + 0.1, txt
+        L = r188["candidates"]["lift"]
+        assert L["verdict"] == "CONFIRMED" and L["rule"]["file_order,drop_last"]["rate"] == 1.0, txt
+        assert len(L["crossing_under_pt"]) == 1 and L["crossing_under_pt"][0]["overrun"] == 1, txt
+        assert L["crossing_under_pt"][0]["demo"] == keys[3] and L["rule"]["file_order,drop_last"]["excluded"] == 1, txt
+        assert L["object_moved_frac"] > 0.9
+        assert "NOT confirmed" in verdict_188({"a": {"rate": 0.6, "p_greater": 0.001}, "b": {"rate": 0.7}}, "a")
     print("selftest OK")
     return 0
 
@@ -436,14 +659,20 @@ def main():
     ap.add_argument("--robomimic-root", default="")
     ap.add_argument("--query-len", type=int, default=100, help="PT's segment length (default 100)")
     ap.add_argument("--out", default=OUT)
+    ap.add_argument("--amend188", action="store_true", help="only the §14.188 content check and the crossing detail")
     a = ap.parse_args()
     if a.selftest:
         return selftest()
     if not a.pt_dir:
         ap.error("--pt-dir is required")
-    rep = run(a.pt_dir, a.robomimic_root, a.query_len)
+    if a.amend188:
+        rep = run_188(a.pt_dir, a.robomimic_root, a.query_len)
+        name = "step0_188.json"
+    else:
+        rep = run(a.pt_dir, a.robomimic_root, a.query_len)
+        name = "step0.json"
     os.makedirs(a.out, exist_ok=True)
-    path = os.path.join(a.out, "step0.json")
+    path = os.path.join(a.out, name)
     json.dump(rep, open(path, "w"), indent=1, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))
     print(f"\nwritten {path}")
     return 0
