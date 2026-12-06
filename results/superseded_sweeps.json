@@ -66,17 +66,17 @@
  },
  "7eth593e": {
   "file": "repl_sweeps/std_r64_antmaze_large_play_nmr",
-  "reason": "seeds 106-110 crashed at start: iql_eval's @pyrallis.wrap() sat on _base_dataset, not train() (899c540, box pulled 2026-12-05 ~21:00 UTC; fixed e3adaa1; handoff §14.197); re-run whole (§14.73)",
+  "reason": "seed 110 lost (6bgns493: never heartbeat, no step; cause unknown) -- handoff §14.198 corrects §14.197; re-run whole (§14.73)",
   "date": "2026-12-05"
  },
  "2r9rsz8l": {
   "file": "repl_sweeps/cand_r64_antmaze_large_play_nmr",
-  "reason": "seeds 106-110 crashed at start: iql_eval's @pyrallis.wrap() sat on _base_dataset, not train() (899c540, box pulled 2026-12-05 ~21:00 UTC; fixed e3adaa1; handoff §14.197); re-run whole (§14.73)",
+  "reason": "seed 110 lost (jrlicmii: never heartbeat, no step; cause unknown) -- handoff §14.198 corrects §14.197; re-run whole (§14.73)",
   "date": "2026-12-05"
  },
- "l3h44za3": {
-  "file": "repl_sweeps/cand_r64_antmaze_large_play_ens_mean",
-  "reason": "seeds 108-110 crashed at start: iql_eval's @pyrallis.wrap() sat on _base_dataset, not train() (899c540, box pulled 2026-12-05 ~21:00 UTC; fixed e3adaa1; handoff §14.197); re-run whole (§14.73)",
-  "date": "2026-12-05"
+ "709gb4nx": {
+  "file": "repl_sweeps/std_r64_antmaze_large_play_nmr",
+  "reason": "EJ's re-run, CANCELLED at about 15% when EJ was stopped (§14.198 (a), author); the cell is re-run later by lane EK",
+  "date": "2026-12-06"
  }
 }

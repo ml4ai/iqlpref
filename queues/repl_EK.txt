@@ -1,0 +1,5 @@
+# The replication's repair lane EK (handoff §14.198 (a)): the 2 cells with a lost seed (seed 110 of 7eth593e and of
+# 2r9rsz8l), re-run whole as fresh sweeps of the unchanged files (§14.73).  Started by queues/repl_repair_waiter.sh
+# on the GPUs of the second replication lane to free (C-lite takes the first).  Replaces EJ (stopped).
+repl:std_r64_antmaze_large_play_nmr@repl
+repl:cand_r64_antmaze_large_play_nmr@repl
