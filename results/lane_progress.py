@@ -31,9 +31,15 @@ def main(which):
     for f in sorted(glob.glob(os.path.join(ROOT, d, "*.yaml"))):
         y = yaml.safe_load(open(f))
         files[B._canon((y.get("program"), y["parameters"]))] = os.path.basename(f)[:-5]
+    import json
+    sup = os.path.join(ROOT, "results", "superseded_sweeps.json")
+    seen = set(json.load(open(sup))) if os.path.exists(sup) else set()   # superseded: skipped, as iql_sweeps does
     st = {}
     api = wandb.Api(timeout=120)
     for sw in api.project("IQL-pref", entity="champlin-university-of-arizona").sweeps():
+        if sw.id in seen:              # W&B's listing sometimes returns a sweep twice (§14.73, §14.199)
+            continue
+        seen.add(sw.id)
         c = dict(sw.config)
         k = B._canon((c.get("program"), c.get("parameters")))
         if k in files:

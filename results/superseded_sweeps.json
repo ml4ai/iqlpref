@@ -64,16 +64,6 @@
   "reason": "3/10 finished, 7 failed: eval workers died, root fs full of D4RL maze XMLs (handoff §14.72); re-run whole (§14.73)",
   "date": "2026-10-31"
  },
- "7eth593e": {
-  "file": "repl_sweeps/std_r64_antmaze_large_play_nmr",
-  "reason": "seed 110 lost (6bgns493: never heartbeat, no step; cause unknown) -- handoff §14.198 corrects §14.197; re-run whole (§14.73)",
-  "date": "2026-12-05"
- },
- "2r9rsz8l": {
-  "file": "repl_sweeps/cand_r64_antmaze_large_play_nmr",
-  "reason": "seed 110 lost (jrlicmii: never heartbeat, no step; cause unknown) -- handoff §14.198 corrects §14.197; re-run whole (§14.73)",
-  "date": "2026-12-05"
- },
  "709gb4nx": {
   "file": "repl_sweeps/std_r64_antmaze_large_play_nmr",
   "reason": "EJ's re-run, CANCELLED at about 15% when EJ was stopped (§14.198 (a), author); the cell is re-run later by lane EK",
