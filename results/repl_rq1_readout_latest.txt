@@ -1,0 +1,106 @@
+####################################################################################################
+# THE REPLICATION (gp_reward-priors HANDOFF §14.83): new reward models (selected and trained at seeds
+# 100-110), return_range_split 'length' in both protocols, seeds 101-110 shown as units 1-10.
+####################################################################################################
+====================================================================================================
+RQ1 SENSITIVITY TEST (HANDOFF §14.5) -- REGISTERED.  SPARSITY (16, 32, 64, 128 pairs + the full train-pool)
+one-sided exact Wilcoxon at 0.025 over pooled (variant, seed) units; exact stratified 95%
+====================================================================================================
+  BNN/CVaR HOLD (HANDOFF §14.1): BNN CVaR, BNN mean and ensemble CVaR are not part of RQ1's test
+  note: BESIDE items are not re-run in the replication (§14.83 decision 5): they print as NOT READ
+
+USABILITY CHECK  (candidate protocol, full data: task reward at its own index - zero, per variant)
+  medium-play     +0.5650 [+0.5267, +0.5987]   p = 0.0009766 (W+ 55, n 10, 0 zero)   USABLE
+  medium-diverse  +0.2912 [+0.2280, +0.3510]   p = 0.0009766 (W+ 55, n 10, 0 zero)   USABLE
+  large-play      +0.2326 [+0.1675, +0.2902]   p = 0.0009766 (W+ 55, n 10, 0 zero)   USABLE
+  large-diverse   +0.0177 [+0.0000, +0.0531]   p = 0.5 (W+ 1, n 1, 9 zero)   EXCLUDED
+
+MR
+  manipulation check, slope of A (all 4 variants): pooled +0.0327 [+0.0281, +0.0375]   p = 9.095e-13 (W+ 820, n 40, 0 zero)   REJECTS
+      medium-play     +0.0342 [+0.0261, +0.0411]
+      medium-diverse  +0.0245 [+0.0172, +0.0347]
+      large-play      +0.0308 [+0.0256, +0.0364]
+      large-diverse   +0.0413 [+0.0282, +0.0550]
+  usable variants: medium-play, medium-diverse, large-play
+  (a) candidate slope of S           pooled +0.0434 [+0.0324, +0.0543]   p = 5.122e-08 (W+ 454, n 30, 0 zero)   REJECTS
+      medium-play     +0.0651 [+0.0406, +0.0913]
+      medium-diverse  +0.0500 [+0.0291, +0.0676]
+      large-play      +0.0151 [+0.0078, +0.0231]
+  (b) candidate - standard slope     pooled +0.0183 [+0.0054, +0.0309]   p = 0.01466 (W+ 338, n 30, 0 zero)   REJECTS
+      medium-play     +0.0450 [+0.0250, +0.0643]
+      medium-diverse  +0.0286 [+0.0076, +0.0499]
+      large-play      -0.0186 [-0.0449, +0.0050]
+  (c) family - zero                  pooled +0.3395 [+0.3156, +0.3635]   p = 9.313e-10 (W+ 465, n 30, 0 zero)   REJECTS
+      family - mean-constant         pooled +0.3395 [+0.3156, +0.3635]   p = 9.313e-10 (W+ 465, n 30, 0 zero)   REJECTS
+  VERDICT: SENSITIVE
+
+PT
+  manipulation check, slope of A (all 4 variants): pooled +0.0510 [+0.0467, +0.0553]   p = 9.095e-13 (W+ 820, n 40, 0 zero)   REJECTS
+      medium-play     +0.0299 [+0.0247, +0.0356]
+      medium-diverse  +0.0375 [+0.0322, +0.0429]
+      large-play      +0.0932 [+0.0791, +0.1066]
+      large-diverse   +0.0436 [+0.0365, +0.0510]
+  usable variants: medium-play, medium-diverse, large-play
+  (a) candidate slope of S           pooled +0.0452 [+0.0316, +0.0589]   p = 3.459e-06 (W+ 431, n 30, 0 zero)   REJECTS
+      medium-play     +0.0791 [+0.0529, +0.1053]
+      medium-diverse  +0.0489 [+0.0189, +0.0794]
+      large-play      +0.0076 [-0.0006, +0.0144]
+  (b) candidate - standard slope     pooled -0.0222 [-0.0418, -0.0021]   p = 0.9853 (W+ 128, n 30, 0 zero)   does NOT reject
+      medium-play     -0.0267 [-0.0718, +0.0189]
+      medium-diverse  +0.0156 [-0.0189, +0.0531]
+      large-play      -0.0555 [-0.0690, -0.0421]
+  (c) family - zero                  pooled +0.2229 [+0.1681, +0.2782]   p = 4.657e-09 (W+ 462, n 30, 0 zero)   REJECTS
+      family - mean-constant         pooled +0.2229 [+0.1681, +0.2783]   p = 3.725e-09 (W+ 434, n 29, 1 zero)   REJECTS
+  VERDICT: NOT SENSITIVE ((b) it does not respond more than the standard protocol)
+
+NMR
+  manipulation check, slope of A (all 4 variants): pooled +0.0315 [+0.0258, +0.0374]   p = 3.638e-12 (W+ 741, n 38, 2 zero)   REJECTS
+      medium-play     +0.0290 [+0.0187, +0.0397]
+      medium-diverse  +0.0269 [+0.0185, +0.0372]
+      large-play      +0.0388 [+0.0276, +0.0498]
+      large-diverse   +0.0314 [+0.0168, +0.0465]
+  usable variants: medium-play, medium-diverse, large-play
+  (a) candidate slope of S           pooled +0.0472 [+0.0350, +0.0592]   p = 6.983e-06 (W+ 426, n 30, 0 zero)   REJECTS
+      medium-play     +0.0957 [+0.0659, +0.1247]
+      medium-diverse  +0.0450 [+0.0292, +0.0602]
+      large-play      +0.0009 [-0.0141, +0.0151]
+  (b) candidate - standard slope     pooled -0.0078 [-0.0201, +0.0050]   p = 0.8035 (W+ 191, n 30, 0 zero)   does NOT reject
+      medium-play     +0.0294 [+0.0116, +0.0458]
+      medium-diverse  -0.0079 [-0.0329, +0.0184]
+      large-play      -0.0450 [-0.0645, -0.0216]
+  (c) family - zero                  pooled +0.3307 [+0.2863, +0.3678]   p = 9.313e-10 (W+ 465, n 30, 0 zero)   REJECTS
+      family - mean-constant         pooled +0.3307 [+0.2863, +0.3677]   p = 9.313e-10 (W+ 465, n 30, 0 zero)   REJECTS
+  VERDICT: NOT SENSITIVE ((b) it does not respond more than the standard protocol)
+
+ENS_MEAN
+  manipulation check, slope of A (all 4 variants): pooled +0.0269 [+0.0229, +0.0308]   p = 9.095e-13 (W+ 820, n 40, 0 zero)   REJECTS
+      medium-play     +0.0197 [+0.0112, +0.0285]
+      medium-diverse  +0.0228 [+0.0176, +0.0289]
+      large-play      +0.0332 [+0.0254, +0.0410]
+      large-diverse   +0.0318 [+0.0229, +0.0407]
+  usable variants: medium-play, medium-diverse, large-play
+  (a) candidate slope of S           pooled +0.0297 [+0.0156, +0.0432]   p = 0.0003648 (W+ 390, n 30, 0 zero)   REJECTS
+      medium-play     +0.0416 [+0.0054, +0.0757]
+      medium-diverse  +0.0379 [+0.0173, +0.0579]
+      large-play      +0.0095 [+0.0019, +0.0182]
+  (b) candidate - standard slope     pooled +0.0358 [+0.0194, +0.0522]   p = 0.006417 (W+ 352, n 30, 0 zero)   REJECTS
+      medium-play     +0.0574 [+0.0214, +0.0935]
+      medium-diverse  +0.0777 [+0.0519, +0.1038]
+      large-play      -0.0277 [-0.0492, -0.0071]
+  (c) family - zero                  pooled +0.2763 [+0.2347, +0.3148]   p = 9.313e-10 (W+ 465, n 30, 0 zero)   REJECTS
+      family - mean-constant         pooled +0.2763 [+0.2347, +0.3147]   p = 9.313e-10 (W+ 465, n 30, 0 zero)   REJECTS
+  VERDICT: SENSITIVE
+
+RQ1 ON THIS LADDER
+  PARTIAL SUPPORT: 4 of 4 families read (MR SENSITIVE, PT NOT SENSITIVE, NMR NOT SENSITIVE, ENS_MEAN SENSITIVE)
+  stricter per-family reading (§14.70, superseded by §14.106; reported beside it): REFUTED (PT: (b) did not reject; NMR: (b) did not reject)
+
+BESIDE, NO TEST
+  MR        zero - MR, with terminals, full data: NOT READ
+  MR        mean - MR, with terminals, full data: NOT READ
+  PT        zero - PT, with terminals, full data: NOT READ
+  PT        mean - PT, with terminals, full data: NOT READ
+  NMR       zero - NMR, with terminals, full data: NOT READ
+  NMR       mean - NMR, with terminals, full data: NOT READ
+  ENS_MEAN  zero - ENS_MEAN, with terminals, full data: NOT READ
+  ENS_MEAN  mean - ENS_MEAN, with terminals, full data: NOT READ
