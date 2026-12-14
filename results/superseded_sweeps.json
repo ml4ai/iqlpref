@@ -68,5 +68,25 @@
   "file": "repl_sweeps/std_r64_antmaze_large_play_nmr",
   "reason": "EJ's re-run, CANCELLED at about 15% when EJ was stopped (§14.198 (a), author); the cell is re-run later by lane EK",
   "date": "2026-12-06"
+ },
+ "y0gozzjw": {
+  "file": "repl_sweeps/cand_n03_antmaze_large_play_pt",
+  "reason": "seed 104 (h1265qlu) crashed at step 128,250; heartbeats of four runs on four lanes stopped 2026-12-13 06:16-06:32 UTC (one box event, cause to be checked); sweep FINISHED; re-run whole (§14.73; handoff §14.206)",
+  "date": "2026-12-14"
+ },
+ "6upxpn30": {
+  "file": "repl_sweeps/std_n03_antmaze_large_play_ens_mean",
+  "reason": "seed 103 (avns83z9) crashed at step 781,250; heartbeats of four runs on four lanes stopped 2026-12-13 06:16-06:32 UTC (one box event, cause to be checked); sweep FINISHED; re-run whole (§14.73; handoff §14.206)",
+  "date": "2026-12-14"
+ },
+ "truq1rvl": {
+  "file": "repl_sweeps/cand_n03_antmaze_large_diverse_mr",
+  "reason": "seed 105 (n30fgm93) crashed at step 799,750; heartbeats of four runs on four lanes stopped 2026-12-13 06:16-06:32 UTC (one box event, cause to be checked); sweep FINISHED; re-run whole (§14.73; handoff §14.206)",
+  "date": "2026-12-14"
+ },
+ "k8e4hqpb": {
+  "file": "repl_sweeps/cand_n03_antmaze_large_play_ens_mean",
+  "reason": "seed 108 (r5mxjxjn) crashed at step 14,500; heartbeats of four runs on four lanes stopped 2026-12-13 06:16-06:32 UTC (one box event, cause to be checked); sweep FINISHED; re-run whole (§14.73; handoff §14.206)",
+  "date": "2026-12-14"
  }
 }

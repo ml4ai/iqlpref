@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# repl_repair_waiter.sh -- run the replication's repair lane EK on the SECOND replication lane to free
-# (handoff §14.198, the author's choice (a)).
+# repl_repair_waiter.sh -- run a replication repair lane on the SECOND replication lane to free
+# (handoff §14.198, the author's choice (a); generalized §14.206: REPAIR_Q names the lane, default EK).
+#   REPAIR_Q=EL ./queues/repl_repair_waiter.sh     # the §14.206 repair (queues/repl_EL.txt)
 #
 # EK re-runs whole the two cells with a lost seed: std_r64 and cand_r64 antmaze_large_play_nmr
 # (§14.73's rule).  The first lane of EA-EI to free goes to C-lite (queues/clite_waiter.sh, which writes
@@ -22,6 +23,7 @@ fi
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 [[ -f algorithms/offline/iql.py ]] || { echo "ERROR: not the iqlpref repo" >&2; exit 1; }
 
+Q="${REPAIR_Q:-EK}"                       # the repair queue: queues/repl_$Q.txt
 LANES=(EA EB EC ED EE EF EG EH EI)
 declare -A GPUS=([EA]="0 1 2 3 4" [EB]="1 2 3 4 5" [EC]="0 1 3 4 5" [ED]="5 0 1 2 3" [EE]="0 1 2 4 5"
                  [EF]="2 3 4 5 0" [EG]="4 5 0 1 2" [EH]="3 4 5 0 1" [EI]="0 2 3 4 5")
@@ -32,7 +34,7 @@ pat() {                                   # a lane's queue script, by its GPU li
 clite_lane() { grep -oE 'lane E[A-I] has freed' clite_waiter.log 2>/dev/null | head -1 | awk '{print $2}'; }
 
 if [[ "${1:-}" == "--wait" ]]; then
-  echo "[$(date -u +%FT%TZ)] repair waiter: EK starts on the second of EA-EI to free"
+  echo "[$(date -u +%FT%TZ)] repair waiter: $Q starts on the second of EA-EI to free"
   lane=""
   while [[ -z "$lane" ]]; do
     c=$(clite_lane)
@@ -44,8 +46,8 @@ if [[ "${1:-}" == "--wait" ]]; then
     fi
     [[ -z "$lane" ]] && sleep 300
   done
-  echo "[$(date -u +%FT%TZ)] C-lite took $c; lane $lane has freed; EK on \"${GPUS[$lane]}\""
-  exec ./stage4_queue.sh "${GPUS[$lane]}" 1 $(grep -v '^#' queues/repl_EK.txt)
+  echo "[$(date -u +%FT%TZ)] C-lite took $c; lane $lane has freed; $Q on \"${GPUS[$lane]}\""
+  exec ./stage4_queue.sh "${GPUS[$lane]}" 1 $(grep -v '^#' "queues/repl_$Q.txt")
 fi
 
 fail=0
@@ -54,16 +56,16 @@ n=$(pgrep -fc 'stage4_queue[.]sh 1 2 3 4 5 1 repl[:]std_r64_antmaze_large_play_n
 if ! pgrep -f 'clite_waiter[.]sh --wait' > /dev/null && [[ ! -e clite_waiter.log ]]; then
   echo "CHECK FAILED: no C-lite waiter and no clite_waiter.log -- this waiter keys on C-lite's lane"; fail=1
 fi
-if pgrep -f 'repl_repair_waiter[.]sh --wait' > /dev/null || [[ -e stage4_queue_EK.log ]]; then
-  echo "CHECK FAILED: a repair waiter runs already, or stage4_queue_EK.log exists"; fail=1
+if pgrep -f 'repl_repair_waiter[.]sh --wait' > /dev/null || [[ -e "stage4_queue_$Q.log" ]]; then
+  echo "CHECK FAILED: a repair waiter runs already, or stage4_queue_$Q.log exists"; fail=1
 fi
-if ! DRY_RUN=1 ./stage4_queue.sh "1 2 3 4 5" 1 $(grep -v '^#' queues/repl_EK.txt) > /dev/null; then
-  echo "CHECK FAILED: queues/repl_EK.txt does not validate (git pull?)"; fail=1
+if ! DRY_RUN=1 ./stage4_queue.sh "1 2 3 4 5" 1 $(grep -v '^#' "queues/repl_$Q.txt") > /dev/null; then
+  echo "CHECK FAILED: queues/repl_$Q.txt does not validate (git pull?)"; fail=1
 fi
 if (( fail )); then echo "Nothing changed."; exit 1; fi
-echo "Checks passed: EJ stopped; the C-lite waiter is in place; EK (2 cells) validates."
+echo "Checks passed: EJ stopped; the C-lite waiter is in place; $Q ($(grep -vc '^#' "queues/repl_$Q.txt") cells) validates."
 if [[ "${DRY_RUN:-0}" == 1 ]]; then echo "DRY_RUN: would launch the repair waiter."; exit 0; fi
 
-nohup ./queues/repl_repair_waiter.sh --wait > repair_waiter.log 2>&1 &
+REPAIR_Q="$Q" nohup ./queues/repl_repair_waiter.sh --wait > "repair_waiter_$Q.log" 2>&1 &
 sleep 2
-echo "repair waiter launched (log repair_waiter.log); waiters: $(pgrep -fc 'repl_repair_waiter[.]sh --wait') (expect 1)"
+echo "repair waiter for $Q launched (log repair_waiter_$Q.log); waiters: $(pgrep -fc 'repl_repair_waiter[.]sh --wait') (expect 1)"
