@@ -1,0 +1,10 @@
+# The positive control (handoff §14.213, §14.215): lane GH, 8 cells, GPUs "3 4 5 0 1".
+# Launched by queues/goalprog_launch.sh.
+goalprog:cand_gp_antmaze_medium_play_ens_mean
+goalprog:std_gp_antmaze_large_play_mr
+goalprog:cand_gpr64_antmaze_medium_play_mr
+goalprog:std_gpr64_antmaze_medium_diverse_pt
+goalprog:cand_gpr64_antmaze_large_play_pt
+goalprog:std_gpr16_antmaze_medium_play_nmr
+goalprog:cand_gpr16_antmaze_medium_diverse_nmr
+goalprog:std_gpr16_antmaze_large_play_ens_mean

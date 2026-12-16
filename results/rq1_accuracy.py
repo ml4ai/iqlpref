@@ -28,6 +28,9 @@ HOW
         cd ~/iqlpref && python results/rq1_accuracy.py measure [--fams ...] [--levels ...]
         -> exp/rq1_accuracy.json   (exp/ is gitignored; copy it over by hand)
     The replication (§14.83): measure --repl, seeds 101-110 -> exp/rq1_accuracy_repl.json.
+    The positive control (§14.213, §14.215): measure --goalprog -> exp/rq1_accuracy_goalprog.json:
+    seeds 101-110, medium_play / medium_diverse / large_play, levels gp gpr64 gpr16, each model
+    scored on ITS OWN validation split with the simulated labels (<seed dir>/goalprog/...).
     The ensemble mean dominates the cost: each MR run keeps ~980 snapshots past the burn-in
     (5,000 epochs, a checkpoint every 5), so its 400 model sets are ~390k checkpoint loads.
     Single-threaded torch by default (--threads), so the script does not take cores from the
@@ -53,6 +56,9 @@ sys.path.insert(0, os.path.join(GPR, "scripts_bnn"))
 
 OUT = os.path.join(ROOT, "exp", "rq1_accuracy.json")
 OUT_REPL = os.path.join(ROOT, "exp", "rq1_accuracy_repl.json")   # --repl (handoff §14.83)
+OUT_GOALPROG = os.path.join(ROOT, "exp", "rq1_accuracy_goalprog.json")   # --goalprog (handoff §14.215)
+GOALPROG_LEVELS = ("gp", "gpr64", "gpr16")
+GOALPROG_VARIANTS = ("medium_play", "medium_diverse", "large_play")
 FAMS = ("mr", "pt", "nmr", "ens_mean")
 LEVELS = ("anchor", "r16", "r32", "r64", "r128", "n01", "n02", "n03", "n04", "n045")
 VARIANTS = ("medium_play", "medium_diverse", "large_play", "large_diverse")
@@ -72,10 +78,11 @@ def model_dir(models_root, fam, level, variant, seed):
     return os.path.join(models_root, f"{base}_{seed}")
 
 
-def val_file(variant, seed):
+def val_file(variant, seed, goalprog=False):
     import experiment_conditions as E
     env = E.env_of(variant)
-    return os.path.join(GPR, "data", "antmaze", env, "eval", f"seed_{seed}", f"{env}_pref_val_{seed}.hdf5")
+    sub = ("goalprog",) if goalprog else ()               # the positive control's simulated labels (§14.215)
+    return os.path.join(GPR, "data", "antmaze", env, "eval", f"seed_{seed}", *sub, f"{env}_pref_val_{seed}.hdf5")
 
 
 def batches(ds, size):
@@ -125,18 +132,20 @@ def cmd_measure(a):
     from optbnn.utils import util
     torch.set_num_threads(a.threads)          # tiny forwards; do not compete with the IQL agents for cores
     res = json.load(open(a.out)) if os.path.exists(a.out) else {}
-    levels = a.levels.split() if a.levels else LEVELS
+    gpc = getattr(a, "goalprog", False)
+    levels = a.levels.split() if a.levels else (GOALPROG_LEVELS if gpc else LEVELS)
     fams = a.fams.split() if a.fams else FAMS
     only = set(a.only.split(",")) if a.only else None     # re-measure exactly these records
-    seeds = REPL_SEEDS if a.repl else SEEDS
+    seeds = REPL_SEEDS if (a.repl or gpc) else SEEDS
+    variants = GOALPROG_VARIANTS if gpc else VARIANTS
     data = {}
-    for v in VARIANTS:
+    for v in variants:
         for s in seeds:
-            data[(v, s)] = util.Pref_H5Dataset(val_file(v, s), -1)
-    sdim, adim = data[(VARIANTS[0], seeds[0])].states.shape[2], data[(VARIANTS[0], seeds[0])].actions.shape[2]
+            data[(v, s)] = util.Pref_H5Dataset(val_file(v, s, gpc), -1)
+    sdim, adim = data[(variants[0], seeds[0])].states.shape[2], data[(variants[0], seeds[0])].actions.shape[2]
     for fam in fams:
         for lv in levels:
-            for v in VARIANTS:
+            for v in variants:
                 for s in seeds:
                     k = key(fam, lv, v, s)
                     if only is not None and k not in only:
@@ -268,13 +277,19 @@ def main():
     m.add_argument("--only", default=None,
                    help='comma-separated record keys to re-measure (overwrites them), e.g. "nmr|r128|large_play|7"')
     m.add_argument("--force", action="store_true")
+    m.add_argument("--goalprog", action="store_true",
+                   help="the positive control (§14.215): its models on their simulated-label validation splits")
     a = ap.parse_args()
     if a.selftest:
         return selftest()
     if a.cmd == "measure":
-        a.out = a.out or (OUT_REPL if a.repl else OUT)
-        if a.repl and os.path.abspath(a.out) == os.path.abspath(OUT):
-            ap.error("--repl must not write Study 1's exp/rq1_accuracy.json")
+        if a.goalprog and a.repl:
+            ap.error("--goalprog already measures seeds 101-110; do not add --repl")
+        a.out = a.out or (OUT_GOALPROG if a.goalprog else OUT_REPL if a.repl else OUT)
+        if (a.repl or a.goalprog) and os.path.abspath(a.out) == os.path.abspath(OUT):
+            ap.error("--repl / --goalprog must not write Study 1's exp/rq1_accuracy.json")
+        if a.goalprog and os.path.abspath(a.out) == os.path.abspath(OUT_REPL):
+            ap.error("--goalprog must not write the replication's exp/rq1_accuracy_repl.json")
         return cmd_measure(a)
     ap.print_help()
     return 0
