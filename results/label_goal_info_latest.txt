@@ -1,0 +1,43 @@
+HUMAN LABELS' GOAL INFORMATION (handoff §14.210; descriptive; no IQL, no learned reward)
+shortest-path distance within a cell: bilinear between the shortest-path distances at the four surrounding free-cell centres; wall corners dropped and weights renormalized; the diagonal corner only if one of the two cells it shares with the point's own cell is free
+agreement = the label prefers the segment with the larger measure; ties and equal-measure pairs dropped
+(run on the box, 2026-12-16, in pt; gym / d4rl import warnings and the envs' "Target Goal" prints removed)
+
+=== antmaze-medium-play-v2: 1000 pairs; goal [20.29, 20.84]; scaling 4.0; 26 free cells; max BFS distance 10 cells
+  ties 488 of 1000 (excluded everywhere)
+  (1) path length              agreement 0.789 [0.751, 0.824] (404/512); equal-measure pairs 0
+  (1) straight-line progress   agreement 0.627 [0.583, 0.669] (321/512); equal-measure pairs 0
+  (1) shortest-path progress   agreement 0.644 [0.601, 0.685] (329/511); equal-measure pairs 1
+  (2) discordant pairs (longer path != more shortest-path progress): 218 of 512 non-tie; labels favouring more shortest-path progress 0.330 [0.268, 0.397] (72/218), two-sided p 6.03e-07
+  (3) logistic, standardised within dataset: path +2.150 [+1.749, +2.551]; shortest-path progress +1.407 [+0.969, +1.846] (n 512)
+
+=== antmaze-medium-diverse-v2: 1000 pairs; goal [20.98, 20.46]; scaling 4.0; 26 free cells; max BFS distance 10 cells
+  ties 288 of 1000 (excluded everywhere)
+  (1) path length              agreement 0.882 [0.856, 0.905] (628/712); equal-measure pairs 0
+  (1) straight-line progress   agreement 0.594 [0.557, 0.630] (423/712); equal-measure pairs 0
+  (1) shortest-path progress   agreement 0.523 [0.485, 0.560] (368/704); equal-measure pairs 8
+  (2) discordant pairs (longer path != more shortest-path progress): 336 of 712 non-tie; labels favouring more shortest-path progress 0.125 [0.092, 0.165] (42/336), two-sided p 1.04e-47
+  (3) logistic, standardised within dataset: path +3.709 [+3.157, +4.260]; shortest-path progress -0.344 [-0.617, -0.072] (n 712)
+
+=== antmaze-large-play-v2: 1000 pairs; goal [33.24, 24.5]; scaling 4.0; 46 free cells; max BFS distance 18 cells
+  ties 637 of 1000 (excluded everywhere)
+  (1) path length              agreement 0.793 [0.748, 0.834] (288/363); equal-measure pairs 0
+  (1) straight-line progress   agreement 0.777 [0.730, 0.819] (282/363); equal-measure pairs 0
+  (1) shortest-path progress   agreement 0.810 [0.766, 0.849] (294/363); equal-measure pairs 0
+  (2) discordant pairs (longer path != more shortest-path progress): 84 of 363 non-tie; labels favouring more shortest-path progress 0.536 [0.424, 0.645] (45/84), two-sided p 0.586
+  (3) logistic, standardised within dataset: path +0.790 [+0.336, +1.245]; shortest-path progress +2.931 [+2.106, +3.757] (n 363)
+
+=== antmaze-large-diverse-v2: 1000 pairs; goal [33.0, 24.4]; scaling 4.0; 46 free cells; max BFS distance 18 cells
+  ties 266 of 1000 (excluded everywhere)
+  (1) path length              agreement 0.880 [0.854, 0.903] (646/734); equal-measure pairs 0
+  (1) straight-line progress   agreement 0.559 [0.522, 0.595] (410/734); equal-measure pairs 0
+  (1) shortest-path progress   agreement 0.492 [0.456, 0.529] (361/733); equal-measure pairs 1
+  (2) discordant pairs (longer path != more shortest-path progress): 352 of 734 non-tie; labels favouring more shortest-path progress 0.097 [0.068, 0.132] (34/352), two-sided p 6.09e-59
+  (3) logistic, standardised within dataset: path +3.663 [+3.133, +4.192]; shortest-path progress -0.814 [-1.091, -0.537] (n 734)
+
+=== POOLED over the four datasets: 4000 pairs
+  (1) path length              agreement 0.847 [0.832, 0.861] (1966/2321)
+  (1) straight-line progress   agreement 0.619 [0.599, 0.639] (1436/2321)
+  (1) shortest-path progress   agreement 0.585 [0.565, 0.605] (1352/2311)
+  (2) discordant pairs: 990 of 2321 non-tie; labels favouring more shortest-path progress 0.195 [0.171, 0.221] (193/990), two-sided p 1.02e-87
+  (3) logistic (standardised within dataset, pooled): path +2.655 [+2.445, +2.865]; shortest-path progress +0.163 [+0.024, +0.303] (n 2321)
