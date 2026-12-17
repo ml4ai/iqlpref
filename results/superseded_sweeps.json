@@ -88,5 +88,15 @@
   "file": "repl_sweeps/cand_n03_antmaze_large_play_ens_mean",
   "reason": "seed 108 (r5mxjxjn) crashed at step 14,500; heartbeats of four runs on four lanes stopped 2026-12-13 06:16-06:32 UTC (one box event, cause to be checked); sweep FINISHED; re-run whole (§14.73; handoff §14.206)",
   "date": "2026-12-14"
+ },
+ "on5c9i8q": {
+  "file": "repl_sweeps/std_n045_antmaze_large_play_ens_mean",
+  "reason": "seed 104 (434teabp) crashed at step 630,250; heartbeats of two runs on two lanes stopped at the same second, 2026-12-16 21:35:51-52 UTC, while ~40 others ran on (the §14.206 pattern; cause to be checked); sweep FINISHED; re-run whole (§14.73; handoff §14.216)",
+  "date": "2026-12-17"
+ },
+ "q1ldzhwo": {
+  "file": "repl_sweeps/std_n045_antmaze_medium_diverse_mr",
+  "reason": "seed 110 (oz4vnmav) crashed at step 911,250; heartbeats of two runs on two lanes stopped at the same second, 2026-12-16 21:35:51-52 UTC, while ~40 others ran on (the §14.206 pattern; cause to be checked); sweep FINISHED; re-run whole (§14.73; handoff §14.216)",
+  "date": "2026-12-17"
  }
 }
