@@ -1,0 +1,58 @@
+####################################################################################################
+# THE REPLICATION (gp_reward-priors HANDOFF §14.83): new reward models (selected and trained at seeds
+# 100-110), return_range_split 'length' in both protocols, seeds 101-110 shown as units 1-10.
+####################################################################################################
+====================================================================================================
+RQ1 SENSITIVITY TEST (HANDOFF §14.5) -- REGISTERED.  LABEL NOISE, primary arm (flip 0.1-0.45 + the clean anchor)
+one-sided exact Wilcoxon at 0.025 over pooled (variant, seed) units; exact stratified 95%
+====================================================================================================
+  BNN/CVaR HOLD (HANDOFF §14.1): BNN CVaR, BNN mean and ensemble CVaR are not part of RQ1's test
+  note: BESIDE items are not re-run in the replication (§14.83 decision 5): they print as NOT READ
+
+USABILITY CHECK  (candidate protocol, full data: task reward at its own index - zero, per variant)
+  medium-play     +0.5650 [+0.5267, +0.5987]   p = 0.0009766 (W+ 55, n 10, 0 zero)   USABLE
+  medium-diverse  +0.2912 [+0.2280, +0.3510]   p = 0.0009766 (W+ 55, n 10, 0 zero)   USABLE
+  large-play      +0.2326 [+0.1675, +0.2902]   p = 0.0009766 (W+ 55, n 10, 0 zero)   USABLE
+  large-diverse   +0.0177 [+0.0000, +0.0531]   p = 0.5 (W+ 1, n 1, 9 zero)   EXCLUDED
+
+MR
+  NOT READ -- 2 reason(s): standard medium-diverse n045: no evaluation sweep; candidate large-diverse n03: no evaluation sweep
+
+PT
+  NOT READ -- 1 reason(s): candidate large-play n03: INCOMPLETE (5/10 seeds scored)
+
+NMR
+  manipulation check, slope of A (all 4 variants): pooled +0.6060 [+0.5229, +0.6860]   p = 3.638e-12 (W+ 779, n 39, 1 zero)   REJECTS
+      medium-play     +0.8313 [+0.6229, +1.0231]
+      medium-diverse  +0.4768 [+0.3382, +0.6178]
+      large-play      +0.6004 [+0.4749, +0.7289]
+      large-diverse   +0.5155 [+0.3298, +0.6749]
+  usable variants: medium-play, medium-diverse, large-play
+  (a) candidate slope of S           pooled +0.6112 [+0.4892, +0.7207]   p = 1.863e-09 (W+ 464, n 30, 0 zero)   REJECTS
+      medium-play     +1.1367 [+0.8210, +1.3919]
+      medium-diverse  +0.4711 [+0.3124, +0.6377]
+      large-play      +0.2257 [+0.1278, +0.3358]
+  (b) candidate - standard slope     pooled -0.0516 [-0.1626, +0.0530]   p = 0.78 (W+ 195, n 30, 0 zero)   does NOT reject
+      medium-play     +0.0857 [-0.1629, +0.3101]
+      medium-diverse  +0.2046 [-0.0148, +0.4079]
+      large-play      -0.4450 [-0.5026, -0.3864]
+  (c) family - zero                  pooled +0.3307 [+0.2863, +0.3678]   p = 9.313e-10 (W+ 465, n 30, 0 zero)   REJECTS
+      family - mean-constant         pooled +0.3307 [+0.2863, +0.3677]   p = 9.313e-10 (W+ 465, n 30, 0 zero)   REJECTS
+  VERDICT: NOT SENSITIVE ((b) it does not respond more than the standard protocol)
+
+ENS_MEAN
+  NOT READ -- 3 reason(s): standard large-play n03: no evaluation sweep; candidate large-play n03: no evaluation sweep; standard large-play n045: INCOMPLETE (0/10 seeds scored)
+
+RQ1 ON THIS LADDER
+  OPEN: every family read so far fails (a) or (b) (NMR: (b) did not reject).  1 of 4 families read (NMR NOT SENSITIVE)
+  stricter per-family reading (§14.70, superseded by §14.106; reported beside it): REFUTED (NMR: (b) did not reject)
+
+BESIDE, NO TEST
+  MR        zero - MR, with terminals, full data: NOT READ
+  MR        mean - MR, with terminals, full data: NOT READ
+  PT        zero - PT, with terminals, full data: NOT READ
+  PT        mean - PT, with terminals, full data: NOT READ
+  NMR       zero - NMR, with terminals, full data: NOT READ
+  NMR       mean - NMR, with terminals, full data: NOT READ
+  ENS_MEAN  zero - ENS_MEAN, with terminals, full data: NOT READ
+  ENS_MEAN  mean - ENS_MEAN, with terminals, full data: NOT READ
