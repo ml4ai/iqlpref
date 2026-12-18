@@ -1,0 +1,3 @@
+# The replication: EL split (handoff §14.219).  Lane EP runs ONE of EL's unstarted cells (§14.206 repair, re-run whole, §14.73).
+# Launched by queues/repl_el_split.sh on a free lane's GPU list.
+repl:cand_n03_antmaze_large_play_ens_mean@repl

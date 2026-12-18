@@ -1,7 +1,7 @@
 # The replication's repair lane EL (handoff §14.206): the 4 n03 cells that each lost one seed when four runs died together
 # (2026-12-13 06:16-06:32 UTC), re-run whole as fresh sweeps of the unchanged files (§14.73).  Started by
-# queues/repl_repair_waiter.sh (REPAIR_Q=EL) on the second replication lane to free, or as the author decides.
+# queues/repl_repair_waiter.sh (REPAIR_Q=EL) on the second replication lane to free.
+# SPLIT (handoff §14.219): EL keeps only its first cell; its other three run as lanes EN, EO, EP (queues/repl_E{N,O,P}.txt),
+# launched by queues/repl_el_split.sh.  EL's queue as launched listed, in order: cand_n03_antmaze_large_play_pt,
+# std_n03_antmaze_large_play_ens_mean, cand_n03_antmaze_large_diverse_mr, cand_n03_antmaze_large_play_ens_mean.
 repl:cand_n03_antmaze_large_play_pt@repl
-repl:std_n03_antmaze_large_play_ens_mean@repl
-repl:cand_n03_antmaze_large_diverse_mr@repl
-repl:cand_n03_antmaze_large_play_ens_mean@repl
