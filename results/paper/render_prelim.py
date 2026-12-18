@@ -124,7 +124,7 @@ def style():
     return plt
 
 
-def mr_ladder(std, cand, acc, gwin, path, log):
+def mr_ladder(std, cand, acc, gwin, path, log, arrays=None):
     """fig_prelim_mr_ladder.pdf: (a) MR's held-out accuracy per dataset; (b) its policy score
     per dataset, with terminals (coral, dashed, open) and without (teal, solid, filled).
     Means over seeds 1-10, no bands (both panels stay readable)."""
@@ -138,7 +138,9 @@ def mr_ladder(std, cand, acc, gwin, path, log):
         col, mk = DATASET_STYLE[v]
         y = [acc_mean(acc, "MR", v, lv) for lv in LEVELS]
         log(f"  (a) {v:15s} " + "  ".join(f"{TICK[lv]} {'n/a' if a is None else r1(a)}" for lv, a in zip(LEVELS, y)))
-        ax.plot(x, [np.nan if a is None else a for a in y], color=col, marker=mk, label=v)
+        ln, = ax.plot(x, [np.nan if a is None else a for a in y], color=col, marker=mk, label=v)
+        if arrays is not None:
+            arrays[("acc", v)] = np.asarray(ln.get_ydata(), dtype=float)
     ax.set_xticks(x, [TICK[lv] for lv in LEVELS])
     ax.set_ylim(70, 97)
     ax.set_xlabel("Training pairs")
@@ -153,8 +155,10 @@ def mr_ladder(std, cand, acc, gwin, path, log):
             s = [stats(cells.get((v, "MR", lv))) for lv in LEVELS]
             log(f"  (b) {v:15s} {arm:7s} " + "  ".join(f"{TICK[lv]} {'n/a' if m is None else r1(m[0])}"
                                                          for lv, m in zip(LEVELS, s)))
-            axb.plot(x, [np.nan if m is None else m[0] for m in s], color=col, ls=ls, marker="o", mfc=mfc,
-                     mec=col, mew=1.0, label=lab)
+            ln, = axb.plot(x, [np.nan if m is None else m[0] for m in s], color=col, ls=ls, marker="o", mfc=mfc,
+                           mec=col, mew=1.0, label=lab)
+            if arrays is not None:
+                arrays[(arm, v)] = np.asarray(ln.get_ydata(), dtype=float)
         cand_idx = {cand[(v, "MR", lv)]["index"] for lv in LEVELS[1:] if (v, "MR", lv) in cand}
         if cand_idx - {idx}:
             log(f"  WARNING: {v} MR candidate cells at index {sorted(cand_idx)}, grid winner {idx}")
@@ -178,18 +182,21 @@ def header(snap):
             f"{m['extracted_utc']}, iqlpref {m['iqlpref']['commit'][:7]}). Do not edit by hand.\n")
 
 
-def trivial_table(anchor, ctrl, log):
+TRIVIAL_LABELS = ("Zero everywhere", "Dataset-average constant", "Task reward, $-1$ per step", "MR")
+
+
+def trivial_table(anchor, ctrl, log, labels=TRIVIAL_LABELS, heads=None):
     """With terminals, full data: the trivial rewards (control_readout H), the task reward at
     index 1 and MR (the anchor, control_readout A)."""
     rows = []
-    for label, get in (("Zero everywhere", lambda v: ctrl.get((v, "trivial_zero"))),
-                       ("Dataset-average constant", lambda v: ctrl.get((v, "trivial_mean"))),
-                       ("Task reward, $-1$ per step", lambda v: task_r1(anchor, v, log)),
-                       ("MR", lambda v: anchor.get((f"antmaze-{v}-v2", "MR")))):
+    for label, get in zip(labels, (lambda v: ctrl.get((v, "trivial_zero")),
+                                   lambda v: ctrl.get((v, "trivial_mean")),
+                                   lambda v: task_r1(anchor, v, log),
+                                   lambda v: anchor.get((f"antmaze-{v}-v2", "MR")))):
         cells = [get(v) for v in VARIANTS]
         log(f"  {label:27s} " + "  ".join(pm(c) for c in cells))
         rows.append(f"    {label} & " + " & ".join(pm(c) for c in cells) + r" \\")
-    return ("\\begin{tabular}{@{}l r r r r@{}}\n  \\toprule\n  Reward & " + " & ".join(VARIANTS) +
+    return ("\\begin{tabular}{@{}l r r r r@{}}\n  \\toprule\n  Reward & " + " & ".join(heads or VARIANTS) +
             " \\\\\n  \\midrule\n" + "\n".join(rows) + "\n  \\bottomrule\n\\end{tabular}\n")
 
 
@@ -293,12 +300,260 @@ def verdicts_table(res, fams, log, stacked):
 
 
 # --------------------------------------------------------------------------
+# The ICML target (handoff §14.223): the same data, at ICML sizes, Times, Type-1 fonts
+# --------------------------------------------------------------------------
+OUT_ICML = os.path.expanduser("~/Research/loren/icml2027/figures/generated")
+COPY_ICML = os.path.join(HERE, "out", "icml")
+H_ONECOL, H_FULL = 3.0, 2.6                                 # in
+SHORT = {"medium-play": "m-play", "medium-diverse": "m-div", "large-play": "l-play", "large-diverse": "l-div"}
+TRIVIAL_ONECOL = ("Zero", "Constant", "Task ($-1$/step)", "MR")
+SCORING_SNAPSHOT = os.path.join(HERE, "snapshot_scoring.json")
+
+
+def ladder_series(std, cand, acc, v):
+    """What every MR-ladder figure plots for one dataset: accuracy, and the score with and without
+    terminals, over LEVELS (means over the ten seeds or units; None where a cell is not ready)."""
+    def score(cells, lv):
+        m = stats(cells.get((v, "MR", lv)))
+        return None if m is None else m[0]
+    return {"acc": [acc_mean(acc, "MR", v, lv) for lv in LEVELS],
+            "with": [score(std, lv) for lv in LEVELS], "without": [score(cand, lv) for lv in LEVELS]}
+
+
+def _y(vals):
+    return [np.nan if a is None else a for a in vals]
+
+
+def icml_onecol(series, index, path, png, arrays):
+    """Layout (A), one column: (a) accuracy, (b) score with terminals, (c) score without; the
+    datasets are lines (one color, marker and line style each), the no-terminals index in the legend."""
+    import icml_style as I
+    plt = I.style()
+    fig = plt.figure(figsize=(I.COL_W, H_ONECOL), layout="constrained")
+    gs = fig.add_gridspec(2, 2)
+    axa = fig.add_subplot(gs[0, :])
+    axb = fig.add_subplot(gs[1, 0])
+    axc = fig.add_subplot(gs[1, 1], sharey=axb)
+    x = np.arange(len(LEVELS))
+    handles = []
+    for v in VARIANTS:
+        col, mk, ls = I.DATASET_STYLE[v]
+        kw = dict(color=col, marker=mk, ls=ls, mec=col, mfc=col)
+        ln, = axa.plot(x, _y(series[v]["acc"]), **kw)
+        arrays[("acc", v)] = np.asarray(ln.get_ydata(), dtype=float)
+        for ax, arm in ((axb, "with"), (axc, "without")):
+            ln2, = ax.plot(x, _y(series[v][arm]), **kw)
+            arrays[(arm, v)] = np.asarray(ln2.get_ydata(), dtype=float)
+        ln.set_label(f"{v} ({index[v]})")
+        handles.append(ln)
+    for ax in (axa, axb, axc):
+        ax.set_xticks(x, [TICK[lv] for lv in LEVELS])
+        ax.yaxis.set_major_formatter(I.num())
+        ax.set_xlabel("Training pairs")
+    axa.set_ylim(70, 97)
+    axa.set_ylabel(r"Accuracy (\%)")
+    axa.set_title("(a) Held-out preference accuracy", loc="left")
+    axb.set_ylim(0, 75)
+    axb.set_ylabel(r"Score (\%)")
+    axb.set_title("(b) With terminals", loc="left")
+    axc.set_title("(c) Without terminals", loc="left")
+    axc.tick_params(labelleft=False)
+    fig.legend(handles=handles, loc="outside lower center", ncol=2, handlelength=2.4, columnspacing=1.2)
+    I.save(fig, path, png, creator="iqlpref results/paper/render_prelim.py --target icml")
+    plt.close(fig)
+
+
+def icml_full(series, index, path, png, arrays):
+    """Layout (B), full width: the proposal's layout in one row -- (a) accuracy, then one panel per
+    dataset with the score with terminals (coral, dashed, open) and without (teal, solid, filled)."""
+    import icml_style as I
+    plt = I.style()
+    fig = plt.figure(figsize=(I.TEXT_W, H_FULL), layout="constrained")
+    gs = fig.add_gridspec(1, 5, width_ratios=[1.12, 1, 1, 1, 1])
+    axa = fig.add_subplot(gs[0, 0])
+    axes = [fig.add_subplot(gs[0, 1])]
+    axes += [fig.add_subplot(gs[0, k], sharey=axes[0]) for k in (2, 3, 4)]
+    x = np.arange(len(LEVELS))
+    dhandles, thandles = [], []
+    for v in VARIANTS:
+        col, mk, ls = I.DATASET_STYLE[v]
+        ln, = axa.plot(x, _y(series[v]["acc"]), color=col, marker=mk, ls=ls, mec=col, mfc=col, label=v)
+        arrays[("acc", v)] = np.asarray(ln.get_ydata(), dtype=float)
+        dhandles.append(ln)
+    for k, (ax, v) in enumerate(zip(axes, VARIANTS)):
+        for arm, col, ls, mfc, lab in (("with", I.WITH_COLOR, "--", "white", "with terminals"),
+                                       ("without", I.WITHOUT_COLOR, "-", I.WITHOUT_COLOR, "without terminals")):
+            ln, = ax.plot(x, _y(series[v][arm]), color=col, ls=ls, marker="o", mfc=mfc, mec=col, mew=0.8, label=lab)
+            arrays[(arm, v)] = np.asarray(ln.get_ydata(), dtype=float)
+            if k == 0:
+                thandles.append(ln)
+        ax.set_title(f"({'bcde'[k]}) {v} ({index[v]})", loc="left")
+        ax.set_ylim(0, 75)
+        if k:
+            ax.tick_params(labelleft=False)
+    for ax in [axa] + axes:
+        ax.set_xticks(x, [TICK[lv] for lv in LEVELS])
+        ax.yaxis.set_major_formatter(I.num())
+        ax.set_xlabel("Training pairs")
+    axa.set_ylim(70, 97)
+    axa.set_ylabel(r"Held-out accuracy (\%)")
+    axa.set_title("(a)", loc="left")
+    axes[0].set_ylabel(r"Score (\%)")
+    fig.legend(handles=dhandles + thandles, loc="outside lower center", ncol=6, handlelength=2.4, columnspacing=1.4)
+    I.save(fig, path, png, creator="iqlpref results/paper/render_prelim.py --target icml")
+    plt.close(fig)
+
+
+def repl_inputs(path, log):
+    """MR on the replication's sparsity ladder, from the scoring snapshot (extract_scoring.py):
+    (std, cand, accuracy by unit, index) or None.  L10 there is the mean of evaluations 191-200, the
+    registered score; MR's replication sparsity reading is made (§14.201), and the gate is checked."""
+    if not os.path.exists(path):
+        log(f"  (C) skipped: {os.path.relpath(path)} not found (it comes with the §14.221 re-extraction)")
+        return None
+    import render_scoring as RSC
+    import repl_readout as RP
+    _argv, sys.argv = sys.argv, [sys.argv[0]]
+    import replication as Y
+    sys.argv = _argv
+    snap = json.load(open(path))
+    if "MR" not in RSC.registered_read()[("repl", "sparsity")]:
+        log("  (C) skipped: MR's replication sparsity reading is not recorded as made")
+        return None
+    conds, _ = RSC.rebuild(snap)
+    rp = [c for c in conds if c["study"] == "repl"]
+    cells = RSC.as_cells(rp, "L10", unit_of=lambda s: s - RP.OFFSET)
+    named = {c["name"]: cells[(c["group"], c["key"])] for c in rp}
+    std, cand, _, _ = RP.arrange(named, Y)
+    acc = RP.rekey_accuracy({tuple(a["key"][:3]) + (int(a["key"][3]),): a["value"] if a["value"] is not None
+                             else a["reason"] for a in snap["accuracy_repl"]})
+    index = {v: (cand.get((v, "MR", Q.FULL)) or {}).get("index") for v in VARIANTS}
+    return std, cand, acc, index, snap["meta"]
+
+
+def render_icml(snap, std, cand, acc, gwin, anchor, ctrl, winners, out_dir, copy_dir, scoring, log):
+    """Every ICML output; returns {name: info} for the report."""
+    import icml_style as I
+    os.makedirs(out_dir, exist_ok=True)
+    os.makedirs(copy_dir, exist_ok=True)
+    info, arrays = {}, {}
+    index = {v: gwin[f"mr_sweeps/sweep_antmaze_{v.replace('-', '_')}"] for v in VARIANTS}
+    series = {v: ladder_series(std, cand, acc, v) for v in VARIANTS}
+    figs = [("fig_mr_ladder_onecol.pdf", icml_onecol, series, index),
+            ("fig_mr_ladder_full.pdf", icml_full, series, index)]
+    rin = repl_inputs(scoring, log) if scoring else None
+    if rin is not None:
+        rstd, rcand, racc, rindex, rmeta = rin
+        log(f"  (C) from {os.path.relpath(scoring)} (extracted {rmeta['extracted_utc']})")
+        figs.append(("fig_mr_ladder_repl_full.pdf", icml_full,
+                     {v: ladder_series(rstd, rcand, racc, v) for v in VARIANTS}, rindex))
+    for name, fn, ser, idx in figs:
+        arrays[name] = {}
+        pdf = os.path.join(out_dir, name)
+        fn(ser, idx, pdf, os.path.join(copy_dir, name.replace(".pdf", ".png")), arrays[name])
+        fonts = I.pdf_fonts(pdf)
+        info[name] = {"size": I.pdf_size(pdf), "fonts": fonts, "fonts_ok": I.fonts_ok(fonts)}
+        for v in VARIANTS:
+            log(f"  {name:28s} {v:15s} " + "  ".join(
+                f"{k} " + " ".join("n/a" if a is None else r1(a) for a in ser[v][k]) for k in ("acc", "with", "without")))
+    tables = {"tab_trivial_onecol.tex": trivial_table(anchor, ctrl, lambda s: None, labels=TRIVIAL_ONECOL,
+                                                      heads=tuple(SHORT[v] for v in VARIANTS)),
+              "tab_leak_onecol.tex": leak_table(ctrl, gwin, winners, lambda s: None)}
+    for name, body in tables.items():
+        with open(os.path.join(out_dir, name), "w") as f:
+            f.write(header(snap) + body)
+        w = I.tabular_width(body)
+        info[name] = {"width_pt": w, "fits": w <= I.COL_PT, "over_pt": max(0.0, w - I.COL_PT)}
+    for name in info:
+        shutil.copy2(os.path.join(out_dir, name), os.path.join(copy_dir, name))
+    return info, arrays
+
+
+def report_icml(info, log):
+    for name, x in info.items():
+        if "size" in x:
+            w, h = x["size"]
+            log(f"  {name}: {w:.2f} x {h:.2f} in; fonts {'ALL Type 1, embedded' if x['fonts_ok'] else 'NOT OK'}")
+            for f in x["fonts"]:
+                log(f"      {f[0]:40s} {f[1]:8s} {f[2]}")
+        else:
+            log(f"  {name}: {x['width_pt']:.2f} pt wide under \\small (column {234.88} pt): "
+                + ("fits" if x["fits"] else f"TOO WIDE by {x['over_pt']:.2f} pt"))
+
+
+def same_drawing(pdf_a, pdf_b):
+    """True if two PDFs are byte-identical, or draw the same thing.  matplotlib's constrained layout
+    sometimes lands a subfigure's background rectangle on -0 instead of 0 (seen in about one run in
+    six, with or without this target's changes), which changes the compressed bytes but nothing drawn;
+    so the decompressed drawing commands are compared with -0 read as 0, and the fonts must match."""
+    import re
+
+    from pypdf import PdfReader
+    a, b = open(pdf_a, "rb").read(), open(pdf_b, "rb").read()
+    if a == b:
+        return True
+    import icml_style as I
+
+    def ops(p):
+        return [re.sub(rb"(?<![0-9.])-0(?![0-9.])", b"0", pg.get_contents().get_data()) for pg in PdfReader(p).pages]
+    return ops(pdf_a) == ops(pdf_b) and I.pdf_fonts(pdf_a) == I.pdf_fonts(pdf_b)
+
+
+def selftest(snapshot=SNAPSHOT):
+    """Both targets from the frozen snapshot: the proposal reproduces its committed files byte for byte;
+    every ICML figure plots exactly the proposal's arrays; fonts Type 1 and embedded; sizes exact."""
+    import tempfile
+
+    import icml_style as I
+    snap = json.load(open(snapshot))
+    groups, acc = rebuild(snap)
+    winners, gwin = snap["winners"], snap["grid_winners"]
+    std, cand, full = Q.assemble(groups["standard"], groups["candidate"], groups["anchor"], groups["ctrl"],
+                                 winners, gwin)
+    with tempfile.TemporaryDirectory() as d:
+        prop = {}
+        mr_ladder(std, cand, acc, gwin, os.path.join(d, "fig_prelim_mr_ladder.pdf"), lambda s: None, arrays=prop)
+        committed = os.path.join(OUT, "fig_prelim_mr_ladder.pdf")
+        if os.path.exists(committed):
+            assert same_drawing(committed, os.path.join(d, "fig_prelim_mr_ladder.pdf")), "the proposal figure changed"
+        info, arrays = render_icml(snap, std, cand, acc, gwin, groups["anchor"], groups["ctrl"], winners,
+                                   os.path.join(d, "icml"), os.path.join(d, "copy"), None, lambda s: None)
+        for name in ("fig_mr_ladder_onecol.pdf", "fig_mr_ladder_full.pdf"):
+            a = arrays[name]
+            assert set(a) == set(prop), (name, set(prop) ^ set(a))
+            for k in prop:
+                assert np.array_equal(a[k], prop[k], equal_nan=True), (name, k, a[k], prop[k])
+            assert info[name]["fonts_ok"], (name, info[name]["fonts"])
+            w, h = info[name]["size"]
+            want = (I.COL_W, H_ONECOL) if "onecol" in name else (I.TEXT_W, H_FULL)
+            assert abs(w - want[0]) < 1e-3 and abs(h - want[1]) < 1e-3, (name, w, h)
+            assert os.path.exists(os.path.join(d, "copy", name.replace(".pdf", ".png")))
+        t = open(os.path.join(d, "icml", "tab_trivial_onecol.tex")).read()
+        assert t.startswith("% Generated by") and "m-play & m-div & l-play & l-div" in t and "Task ($-1$/step)" in t
+        prop_t = trivial_table(groups["anchor"], groups["ctrl"], lambda s: None)
+        assert [r.split("&", 1)[1] for r in prop_t.splitlines() if "\\pm" in r] == \
+            [r.split("&", 1)[1] for r in t.splitlines() if "\\pm" in r], "the one-column table's numbers differ"
+        assert info["tab_leak_onecol.tex"]["width_pt"] > 0
+    print("selftest OK")
+    return 0
+
+
+# --------------------------------------------------------------------------
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--snapshot", default=SNAPSHOT)
     ap.add_argument("--out", default=OUT)
     ap.add_argument("--no-copy", action="store_true", help="do not also write results/paper/out/")
+    ap.add_argument("--target", choices=("proposal", "icml"), default="proposal",
+                    help="icml (handoff §14.223): the ICML floats, at ICML sizes, Times, Type-1 fonts")
+    ap.add_argument("--scoring-snapshot", default=SCORING_SNAPSHOT,
+                    help="icml: the §14.221 snapshot, for layout (C) (MR on the replication's sparsity ladder)")
+    ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
+    if a.selftest:
+        return selftest(a.snapshot)
+    if a.target == "icml" and a.out == OUT:
+        a.out = OUT_ICML
     snap = json.load(open(a.snapshot))
     m = snap["meta"]
     print(f"snapshot {os.path.relpath(a.snapshot)}: extracted {m['extracted_utc']} from {m['wandb']}, "
@@ -310,6 +565,13 @@ def main():
     res, use, uwhy, _ = Q.run(m["axis"], std, cand, full, groups["ctrl"], acc)
     if uwhy:
         raise SystemExit("usability check not read: " + "; ".join(uwhy))
+    if a.target == "icml":
+        print(f"\nICML target -> {a.out}" + ("" if a.no_copy else f" (copy and PNG previews in {os.path.relpath(COPY_ICML)})"))
+        copy_dir = COPY_ICML if not a.no_copy else os.path.join(a.out, "_previews")
+        info, _ = render_icml(snap, std, cand, acc, gwin, groups["anchor"], groups["ctrl"], winners, a.out,
+                              copy_dir, a.scoring_snapshot, print)
+        report_icml(info, print)
+        return 0
     read = [f for f in Q.FAMILIES if (res.get(f) or {}).get("status") == "READ"]
     os.makedirs(a.out, exist_ok=True)
     out = {}
