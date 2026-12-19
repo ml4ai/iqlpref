@@ -25,6 +25,7 @@ results/paper/out/ unless --no-copy.  The script prints every number it renders.
 import argparse
 import decimal
 import json
+import math
 import os
 import shutil
 import sys
@@ -324,6 +325,13 @@ def _y(vals):
     return [np.nan if a is None else a for a in vals]
 
 
+def acc_ylim(series):
+    """The accuracy panel's range: the proposal's 70-97, lowered in steps of 5 only if a point
+    falls below 70 (the replication's large-diverse at 16 pairs does), so no point is clipped."""
+    lo = min([a for v in series for a in series[v]["acc"] if a is not None] + [70.0])
+    return (70.0 if lo >= 70 else 5.0 * math.floor((lo - 1) / 5.0)), 97.0
+
+
 def icml_onecol(series, index, path, png, arrays):
     """Layout (A), one column: (a) accuracy, (b) score with terminals, (c) score without; the
     datasets are lines (one color, marker and line style each), the no-terminals index in the legend."""
@@ -350,7 +358,7 @@ def icml_onecol(series, index, path, png, arrays):
         ax.set_xticks(x, [TICK[lv] for lv in LEVELS])
         ax.yaxis.set_major_formatter(I.num())
         ax.set_xlabel("Training pairs")
-    axa.set_ylim(70, 97)
+    axa.set_ylim(*acc_ylim(series))
     axa.set_ylabel(r"Accuracy (\%)")
     axa.set_title("(a) Held-out preference accuracy", loc="left")
     axb.set_ylim(0, 75)
@@ -395,7 +403,7 @@ def icml_full(series, index, path, png, arrays):
         ax.set_xticks(x, [TICK[lv] for lv in LEVELS])
         ax.yaxis.set_major_formatter(I.num())
         ax.set_xlabel("Training pairs")
-    axa.set_ylim(70, 97)
+    axa.set_ylim(*acc_ylim(series))
     axa.set_ylabel(r"Held-out accuracy (\%)")
     axa.set_title("(a)", loc="left")
     axes[0].set_ylabel(r"Score (\%)")
