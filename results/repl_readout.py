@@ -40,7 +40,7 @@ OFFSET = 100
 # drawn or tabulated only after its registered reading on that ladder, as Study 1's
 # rescale_readout.REGISTERED_READ.  Add a family, by hand and in the handoff, as each registered
 # reading is made (results/replication_results.ipynb reads this record).
-REGISTERED_READ = {"sparsity": {"MR", "PT", "NMR", "ENS_MEAN"}, "noise": {"NMR"}}   # sparsity: §14.201 (all four, 2026-12-08); noise: NMR §14.218 (2026-12-17)
+REGISTERED_READ = {"sparsity": {"MR", "PT", "NMR", "ENS_MEAN"}, "noise": {"MR", "PT", "NMR", "ENS_MEAN"}}   # sparsity: §14.201 (all four, 2026-12-08); noise: NMR §14.218 (2026-12-17), MR PT ENS_MEAN §14.226 (2026-12-18)
 ACC_PATH = os.path.join(ROOT, "exp", "rq1_accuracy_repl.json")
 
 
