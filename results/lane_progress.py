@@ -37,7 +37,9 @@ def main(which):
     seen = set(json.load(open(sup))) if os.path.exists(sup) else set()   # superseded: skipped, as iql_sweeps does
     st = {}
     api = wandb.Api(timeout=120)
-    for sw in api.project("IQL-pref", entity="champlin-university-of-arizona").sweeps():
+    listing = (sw for _ in range(2)    # read twice: a sweep created mid-listing can push another past a
+               for sw in api.project("IQL-pref", entity="champlin-university-of-arizona").sweeps())   # page (§14.233)
+    for sw in listing:
         if sw.id in seen:              # W&B's listing sometimes returns a sweep twice (§14.73, §14.199)
             continue
         seen.add(sw.id)
