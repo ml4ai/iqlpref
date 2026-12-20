@@ -5,7 +5,8 @@
 # 352 sweeps (leak2x2.py), 3,520 runs, on up to nine lanes XA-XI (the replication lanes' GPU lists).
 # LANES picks which lanes to start now (default all nine); the rest can be started later by running this
 # again with the remaining lanes.  Checks first and changes NOTHING if any check fails:
-#   - the box stays within nine lanes: running queue scripts (any family) + the lanes asked for <= 9;
+#   - the box stays within nine lanes: running queue scripts (any family), plus one for C-lite if
+#     calibration_clite.py runs, plus the lanes asked for <= 9;
 #   - no replication lane runs; none of the asked-for lanes runs or has a log;
 #   - every queued file exists with the LEAK2X2 lineage mark, and each queue validates (stage4_queue DRY_RUN);
 #   - every reward model a queued cell reads exists (best_model.pt for seeds 101-110 under its root).
@@ -30,8 +31,10 @@ for L in "${ASK[@]}"; do
   [[ -n "${GPUS[$L]:-}" ]] || { echo "CHECK FAILED: unknown lane $L (XA-XI)"; fail=1; }
 done
 running=$(pgrep -fc 'stage4_queue[.]sh ')
+clite=$(pgrep -fc 'calibration_clite[.]py run')          # C-lite holds a lane's place while it runs (§14.164, §14.232)
+(( clite > 0 )) && running=$(( running + 1 ))
 if (( running + ${#ASK[@]} > MAX_LANES )); then
-  echo "CHECK FAILED: $running queue script(s) run now; adding ${#ASK[@]} lane(s) would exceed $MAX_LANES." \
+  echo "CHECK FAILED: $running lane(s) in use now (queue scripts, plus C-lite if it runs); adding ${#ASK[@]} lane(s) would exceed $MAX_LANES." \
        "Start fewer: LANES=\"...\" with at most $(( MAX_LANES - running )) lane(s)"; fail=1
 fi
 n=$(pgrep -fc 'stage4_queue[.]sh .*repl[:]'); [[ "$n" == 0 ]] || { echo "CHECK FAILED: $n replication lane(s) still running"; fail=1; }
@@ -58,7 +61,7 @@ for L in "${ASK[@]}"; do
 done
 [[ "$missing" == 0 ]] || { echo "CHECK FAILED: $missing reward model(s) missing (best_model.pt)"; fail=1; }
 if (( fail )); then echo "Nothing changed."; exit 1; fi
-echo "Checks passed: $running queue script(s) running + ${#ASK[@]} lane(s) <= $MAX_LANES; every file and model present."
+echo "Checks passed: $running lane(s) in use (C-lite: $(( clite > 0 ? 1 : 0 ))) + ${#ASK[@]} lane(s) <= $MAX_LANES; every file and model present."
 for L in "${ASK[@]}"; do echo "  $L on \"${GPUS[$L]}\": $(grep -vc '^#' "queues/leak2x2_$L.txt") cells"; done
 if [[ "${DRY_RUN:-0}" == 1 ]]; then echo "DRY_RUN: would launch ${ASK[*]}."; exit 0; fi
 

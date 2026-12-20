@@ -8,7 +8,8 @@
 #     gp / gpr64 / gpr16 x medium_play / medium_diverse / large_play x seeds 101-110);
 #   - every queued file exists with the GOALPROG lineage mark, and the nine queues validate;
 #   - no goalprog lane asked for runs or has a log;
-#   - the box stays within nine lanes: running queue scripts (any family) + the lanes asked for <= 9
+#   - the box stays within nine lanes: running queue scripts (any family), plus one for C-lite if it
+#     runs, plus the lanes asked for <= 9
 #     (§14.231: the 2x2 may hold six).  LANES="GA GB ..." starts a subset.
 # Run from the iqlpref repo root on the box, in pt:
 #   DRY_RUN=1 ./queues/goalprog_launch.sh     # checks only
@@ -30,8 +31,10 @@ fail=0
 n=$(pgrep -fc 'stage4_queue[.]sh .*repl[:]');   [[ "$n" == 0 ]] || { echo "CHECK FAILED: $n replication lane(s) still running"; fail=1; }
 n=$(pgrep -fc 'stage4_queue[.]sh .*addsel[:]'); [[ "$n" == 0 ]] || { echo "CHECK FAILED: $n step-1 lane(s) still running (§14.213: after step 1)"; fail=1; }
 running=$(pgrep -fc 'stage4_queue[.]sh ')
+clite=$(pgrep -fc 'calibration_clite[.]py run')          # C-lite holds a lane's place while it runs (§14.164, §14.232)
+(( clite > 0 )) && running=$(( running + 1 ))
 if (( running + ${#LANES[@]} > MAX_LANES )); then
-  echo "CHECK FAILED: $running queue script(s) run now (the 2x2's lanes included); adding ${#LANES[@]} would exceed" \
+  echo "CHECK FAILED: $running lane(s) in use now (queue scripts, plus C-lite if it runs) (the 2x2's lanes included); adding ${#LANES[@]} would exceed" \
        "$MAX_LANES. Start fewer: LANES=\"...\" with at most $(( MAX_LANES - running ))"; fail=1
 fi
 for L in "${LANES[@]}"; do
@@ -60,7 +63,7 @@ for L in "${LANES[@]}"; do
   fi
 done
 if (( fail )); then echo "Nothing changed."; exit 1; fi
-echo "Checks passed: replication and step 1 finished; 270 models present; $running queue script(s) + ${#LANES[@]} lane(s) <= $MAX_LANES."
+echo "Checks passed: replication and step 1 finished; 270 models present; $running lane(s) in use (C-lite: $(( clite > 0 ? 1 : 0 ))) + ${#LANES[@]} <= $MAX_LANES."
 if [[ "${DRY_RUN:-0}" == 1 ]]; then echo "DRY_RUN: would launch ${LANES[*]}."; exit 0; fi
 
 for L in "${LANES[@]}"; do
