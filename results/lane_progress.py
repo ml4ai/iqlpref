@@ -20,7 +20,8 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
 SETS = {"repl": ("repl_sweeps", "repl_E?.txt", 10),
-        "normtest": ("norm_sweeps", "normtest_[B-D]?.txt", None)}
+        "normtest": ("norm_sweeps", "normtest_[B-D]?.txt", None),
+        "addsel": ("addsel_sweeps", "addsel_F?.txt", 5)}           # §14.185 step 1: seeds 201-205
 
 
 def main(which):
