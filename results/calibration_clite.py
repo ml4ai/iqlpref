@@ -96,6 +96,20 @@ def train_cmd(arm, prod, py=sys.executable):
     return cmd
 
 
+def run_env(gpu, base=None):
+    """The trainer's environment, as train_rewards.sh builds it (§14.234): the submodule root on
+    PYTHONPATH -- the trainer's own sys.path.insert(0, abspath("..")) assumes it starts inside
+    scripts_bnn/, so from the submodule root it points one level too high and optbnn is not found
+    (all four arms failed that way on 2026-12-16) -- and the same CPU thread caps, as defaults, so the
+    base arm reproduces the production run's chains (thread count changes reduction order)."""
+    env = dict(os.environ if base is None else base, CUDA_VISIBLE_DEVICES=str(gpu))
+    env["PYTHONPATH"] = GPR + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+    for k in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+        env.setdefault(k, env.get("OMP_NUM_THREADS", "2"))
+    env.setdefault("OMP_WAIT_POLICY", "PASSIVE")
+    return env
+
+
 # --------------------------------------------------------------------------
 # run / measure (box)
 # --------------------------------------------------------------------------
@@ -107,8 +121,11 @@ def cmd_run(a):
     procs = {}
     for arm, g in zip(todo, a.gpus):
         os.makedirs(arm_root(arm), exist_ok=True)
+        stale = os.path.join(arm_root(arm), "FAILED")
+        if os.path.exists(stale):                       # an earlier attempt's marker (§14.234)
+            os.replace(stale, stale + ".prev")
         log = open(os.path.join(arm_root(arm), "train.log"), "w")
-        env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(g))
+        env = run_env(g)
         cmd = train_cmd(arm, prod, a.python)
         print(f"[{time.strftime('%FT%T')}] {arm} on GPU {g}: {' '.join(cmd[2:])}", flush=True)
         procs[arm] = subprocess.Popen(cmd, cwd=GPR, env=env, stdout=log, stderr=subprocess.STDOUT)
@@ -248,6 +265,13 @@ def cmd_analyse(a, out=print):
 
 
 def selftest():
+    # the trainer's environment (§14.234): optbnn's root first on PYTHONPATH, thread caps as defaults
+    e = run_env(2, base={"PYTHONPATH": "/x", "OMP_NUM_THREADS": "4"})
+    assert e["PYTHONPATH"] == GPR + os.pathsep + "/x" and e["CUDA_VISIBLE_DEVICES"] == "2"
+    assert e["OMP_NUM_THREADS"] == "4" and e["MKL_NUM_THREADS"] == "4" and e["OMP_WAIT_POLICY"] == "PASSIVE"
+    e = run_env(0, base={})
+    assert e["PYTHONPATH"] == GPR and e["OMP_NUM_THREADS"] == "2" == e["OPENBLAS_NUM_THREADS"]
+    assert os.path.isdir(os.path.join(e["PYTHONPATH"].split(os.pathsep)[0], "optbnn"))
     prod = {"num_burn_in_steps": 20000, "map_sig_n2": 0.001, "measurement_dataset": "data/x.hdf5"}
     assert arm_overrides("base", prod) == {}
     assert arm_overrides("burnin4", prod) == {"num_burn_in_steps": 80000}
