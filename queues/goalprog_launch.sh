@@ -7,7 +7,9 @@
 #   - all 270 reward models trained on the simulated labels exist (best_model.pt; MR, PT, NMR x
 #     gp / gpr64 / gpr16 x medium_play / medium_diverse / large_play x seeds 101-110);
 #   - every queued file exists with the GOALPROG lineage mark, and the nine queues validate;
-#   - no goalprog lane runs or has a log.
+#   - no goalprog lane asked for runs or has a log;
+#   - the box stays within nine lanes: running queue scripts (any family) + the lanes asked for <= 9
+#     (§14.231: the 2x2 may hold six).  LANES="GA GB ..." starts a subset.
 # Run from the iqlpref repo root on the box, in pt:
 #   DRY_RUN=1 ./queues/goalprog_launch.sh     # checks only
 #   ./queues/goalprog_launch.sh               # checks, then launches GA-GI
@@ -18,7 +20,8 @@ fi
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 [[ -f algorithms/offline/iql.py ]] || { echo "ERROR: not the iqlpref repo" >&2; exit 1; }
 
-LANES=(GA GB GC GD GE GF GG GH GI)
+read -ra LANES <<< "${LANES:-GA GB GC GD GE GF GG GH GI}"   # a subset may start now, the rest later (§14.231)
+MAX_LANES=9
 declare -A GPUS=([GA]="0 1 2 3 4" [GB]="1 2 3 4 5" [GC]="0 1 3 4 5" [GD]="5 0 1 2 3" [GE]="0 1 2 4 5"
                  [GF]="2 3 4 5 0" [GG]="4 5 0 1 2" [GH]="3 4 5 0 1" [GI]="0 2 3 4 5")
 MODELS="${MODELS:-$HOME/iqlpref/exp/reward_learning}"
@@ -26,7 +29,15 @@ MODELS="${MODELS:-$HOME/iqlpref/exp/reward_learning}"
 fail=0
 n=$(pgrep -fc 'stage4_queue[.]sh .*repl[:]');   [[ "$n" == 0 ]] || { echo "CHECK FAILED: $n replication lane(s) still running"; fail=1; }
 n=$(pgrep -fc 'stage4_queue[.]sh .*addsel[:]'); [[ "$n" == 0 ]] || { echo "CHECK FAILED: $n step-1 lane(s) still running (§14.213: after step 1)"; fail=1; }
-n=$(pgrep -fc 'stage4_queue[.]sh .*goalprog[:]'); [[ "$n" == 0 ]] || { echo "CHECK FAILED: $n goalprog lane(s) already running"; fail=1; }
+running=$(pgrep -fc 'stage4_queue[.]sh ')
+if (( running + ${#LANES[@]} > MAX_LANES )); then
+  echo "CHECK FAILED: $running queue script(s) run now (the 2x2's lanes included); adding ${#LANES[@]} would exceed" \
+       "$MAX_LANES. Start fewer: LANES=\"...\" with at most $(( MAX_LANES - running ))"; fail=1
+fi
+for L in "${LANES[@]}"; do
+  pgrep -f "stage4_queue[.]sh .* goalprog[:]$(grep -v '^#' "queues/goalprog_$L.txt" | head -1 | cut -d: -f2)" > /dev/null \
+    && { echo "CHECK FAILED: goalprog lane $L already running"; fail=1; }
+done
 missing=0
 for fam in mr pt nmr; do
   for c in gp gpr64 gpr16; do
@@ -49,12 +60,12 @@ for L in "${LANES[@]}"; do
   fi
 done
 if (( fail )); then echo "Nothing changed."; exit 1; fi
-echo "Checks passed: replication and step 1 finished; 270 models present; 72 GOALPROG cells queued on nine lanes."
-if [[ "${DRY_RUN:-0}" == 1 ]]; then echo "DRY_RUN: would launch GA-GI."; exit 0; fi
+echo "Checks passed: replication and step 1 finished; 270 models present; $running queue script(s) + ${#LANES[@]} lane(s) <= $MAX_LANES."
+if [[ "${DRY_RUN:-0}" == 1 ]]; then echo "DRY_RUN: would launch ${LANES[*]}."; exit 0; fi
 
 for L in "${LANES[@]}"; do
   nohup ./stage4_queue.sh "${GPUS[$L]}" 1 $(grep -v '^#' "queues/goalprog_$L.txt") > "stage4_queue_$L.log" 2>&1 &
   echo "lane $L: 8 cells on \"${GPUS[$L]}\" (log stage4_queue_$L.log)"
 done
 sleep 2
-echo "goalprog lanes now: $(pgrep -fc 'stage4_queue[.]sh .*goalprog[:]') (expect 9)"
+echo "goalprog lanes now: $(pgrep -fc 'stage4_queue[.]sh .*goalprog[:]')"
