@@ -21,7 +21,8 @@ sys.path.insert(0, HERE)
 
 SETS = {"repl": ("repl_sweeps", "repl_E?.txt", 10),
         "normtest": ("norm_sweeps", "normtest_[B-D]?.txt", None),
-        "addsel": ("addsel_sweeps", "addsel_F?.txt", 5)}           # §14.185 step 1: seeds 201-205
+        "addsel": ("addsel_sweeps", "addsel_F?.txt", 5),           # §14.185 step 1: seeds 201-205
+        "leak2x2": ("leak2x2_sweeps", "leak2x2_X?.txt", 10)}       # §14.228 item 2, the 2x2: seeds 101-110
 
 
 def main(which):
