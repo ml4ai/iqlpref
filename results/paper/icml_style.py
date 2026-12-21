@@ -38,6 +38,24 @@ DATASET_STYLE = {"medium-play": ("#222222", "o", "-"), "medium-diverse": ("#534A
 WITH_COLOR, WITHOUT_COLOR = "#D85A30", "#0F6E56"           # the proposal's coral (with) and teal (without)
 
 
+# Units in every ICML float (§14.242, confirmed §14.243 against rq1_readout's x definitions):
+#   scores        D4RL fractions in [0, 1] -> points on 0-100:                        x 100
+#   sparsity      slope per unit log2(pairs), i.e. per halving -> points per halving:  x 100
+#   noise         slope per unit flip fraction -> points per 10% of labels flipped:    x 100 x 0.1 = x 10
+SLOPE_FACTOR = {"sparsity": 100.0, "noise": 10.0}
+SLOPE_UNIT = {"sparsity": "points per halving of the training pairs", "noise": "points per 10\\% of labels flipped"}
+
+
+def points(x):
+    """A score (or score difference) in D4RL points."""
+    return 100.0 * x
+
+
+def slope_points(x, ladder):
+    """A degradation slope (rq1_readout.dslope) in the paper's units for its ladder."""
+    return SLOPE_FACTOR[ladder] * x
+
+
 def luminance(hex_color):
     r, g, b = (int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5))
     return 0.299 * r + 0.587 * g + 0.114 * b
@@ -150,6 +168,7 @@ def tabular_width(body, style_dir=STYLE_DIR, size=r"\small"):
 
 
 def selftest():
+    assert abs(points(0.523) - 52.3) < 1e-9 and abs(slope_points(0.0212, "sparsity") - 2.12) < 1e-9 and abs(slope_points(0.6804, "noise") - 6.804) < 1e-9
     lum = [luminance(c) for c, _, _ in DATASET_STYLE.values()]
     assert all(b - a >= 0.15 for a, b in zip(lum, lum[1:])), lum            # grayscale steps
     assert len({m for _, m, _ in DATASET_STYLE.values()}) == 4 and len({s for _, _, s in DATASET_STYLE.values()}) == 4

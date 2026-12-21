@@ -1,0 +1,2238 @@
+{
+ "meta": {
+  "what": "Study 1's seed-0 normalization grids without terminals (control_readout.collect_grids)",
+  "extracted_utc": "2026-12-21T06:39:01+00:00",
+  "wandb": "champlin-university-of-arizona/IQL-pref",
+  "iqlpref": {
+   "commit": "82eaa503c3dc9b365addd11ad675bdb839c5ac73",
+   "dirty": true
+  },
+  "hold_include": false
+ },
+ "grids": [
+  {
+   "dataset": "large-diverse",
+   "kind": "noterm_ENS_MEAN",
+   "sweep": "aavcllqi",
+   "anchor": "ensemble_sweeps/sweep_antmaze_large_diverse_mean",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "eo3wc743",
+     "name": "IQL-antmaze-large-diverse-v2-84e82e72",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "og0axv5u",
+     "name": "IQL-antmaze-large-diverse-v2-3873f4cc",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "iu2hkrst",
+     "name": "IQL-antmaze-large-diverse-v2-7f20271f",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "mqz900sn",
+     "name": "IQL-antmaze-large-diverse-v2-e0117b57",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "2k8wc89n",
+     "name": "IQL-antmaze-large-diverse-v2-59ae0192",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "m27a3fr5",
+     "name": "IQL-antmaze-large-diverse-v2-02a1d697",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "ijuar8s1",
+     "name": "IQL-antmaze-large-diverse-v2-4551da2b",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.11700000000000002,
+     "error": null
+    },
+    {
+     "id": "poxpxhp8",
+     "name": "IQL-antmaze-large-diverse-v2-92f2b2a1",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.11100000000000002,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "large-diverse",
+   "kind": "noterm_MR",
+   "sweep": "qa98zrtp",
+   "anchor": "mr_sweeps/sweep_antmaze_large_diverse",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "g2cpcbcp",
+     "name": "IQL-antmaze-large-diverse-v2-a5221a05",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "twjjmwwj",
+     "name": "IQL-antmaze-large-diverse-v2-d717dd15",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "ue8sdjud",
+     "name": "IQL-antmaze-large-diverse-v2-6187a953",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "f82g3cd0",
+     "name": "IQL-antmaze-large-diverse-v2-6932d000",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.004,
+     "error": null
+    },
+    {
+     "id": "sum4186c",
+     "name": "IQL-antmaze-large-diverse-v2-243fb6e5",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "1h2jg6pj",
+     "name": "IQL-antmaze-large-diverse-v2-588b9832",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "obs44oio",
+     "name": "IQL-antmaze-large-diverse-v2-43780782",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.152,
+     "error": null
+    },
+    {
+     "id": "pfs2yk00",
+     "name": "IQL-antmaze-large-diverse-v2-52dcfb68",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.123,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "large-diverse",
+   "kind": "noterm_NMR",
+   "sweep": "moblu1k1",
+   "anchor": "nmr_sweeps/sweep_antmaze_large_diverse",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "gkxmqdi6",
+     "name": "IQL-antmaze-large-diverse-v2-7951dc83",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "49qg5wg5",
+     "name": "IQL-antmaze-large-diverse-v2-21905207",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "esxb6113",
+     "name": "IQL-antmaze-large-diverse-v2-799791cf",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "8l55wpqg",
+     "name": "IQL-antmaze-large-diverse-v2-8e7973f3",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "03i2sjmh",
+     "name": "IQL-antmaze-large-diverse-v2-92b2a49b",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "33jwh6c0",
+     "name": "IQL-antmaze-large-diverse-v2-444166cd",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "qc44ebhg",
+     "name": "IQL-antmaze-large-diverse-v2-e4d0cf12",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.13599999999999998,
+     "error": null
+    },
+    {
+     "id": "1ms3lhta",
+     "name": "IQL-antmaze-large-diverse-v2-3644f7a5",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.11699999999999999,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "large-diverse",
+   "kind": "noterm_PT",
+   "sweep": "xqxqgb07",
+   "anchor": "pt_sweeps/sweep_antmaze_large_diverse",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "iakv6rny",
+     "name": "IQL-antmaze-large-diverse-v2-c5151923",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "kdfpqejf",
+     "name": "IQL-antmaze-large-diverse-v2-c6da159d",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "i4pdpcww",
+     "name": "IQL-antmaze-large-diverse-v2-e41b0144",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "j9c1nvnn",
+     "name": "IQL-antmaze-large-diverse-v2-8cd07570",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "idjvjda6",
+     "name": "IQL-antmaze-large-diverse-v2-51939ea9",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "9pxn3hl4",
+     "name": "IQL-antmaze-large-diverse-v2-05901b22",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "vekudycg",
+     "name": "IQL-antmaze-large-diverse-v2-601b6d70",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.11000000000000001,
+     "error": null
+    },
+    {
+     "id": "8v99gqj8",
+     "name": "IQL-antmaze-large-diverse-v2-ac047e31",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.13,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "large-diverse",
+   "kind": "noterm_heuristic",
+   "sweep": "n8sm6kon",
+   "anchor": "ctrl_sweeps/heuristic_antmaze_large_diverse",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": 3,
+   "notes": [],
+   "runs": [
+    {
+     "id": "wkzlda5b",
+     "name": "IQL-antmaze-large-diverse-v2-d79b7df8",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.001,
+     "error": null
+    },
+    {
+     "id": "7crbbjjq",
+     "name": "IQL-antmaze-large-diverse-v2-844ca25a",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "pvs0hu6s",
+     "name": "IQL-antmaze-large-diverse-v2-5a3c728f",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.007000000000000001,
+     "error": null
+    },
+    {
+     "id": "gaynzvvo",
+     "name": "IQL-antmaze-large-diverse-v2-77595628",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.001,
+     "error": null
+    },
+    {
+     "id": "c3t03203",
+     "name": "IQL-antmaze-large-diverse-v2-a9909c8c",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "2547w3az",
+     "name": "IQL-antmaze-large-diverse-v2-93045296",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "oz3vdwyk",
+     "name": "IQL-antmaze-large-diverse-v2-97da36bd",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.12699999999999997,
+     "error": null
+    },
+    {
+     "id": "d1bddta0",
+     "name": "IQL-antmaze-large-diverse-v2-712e0764",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.15,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "large-diverse",
+   "kind": "noterm_task_reward",
+   "sweep": "g1ujj2uz",
+   "anchor": "tr_sweeps/sweep_antmaze_large_diverse",
+   "grid": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "btadh4ug",
+     "name": "IQL-antmaze-large-diverse-v2-45b5e280",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.004,
+     "error": null
+    },
+    {
+     "id": "6b9v3oue",
+     "name": "IQL-antmaze-large-diverse-v2-4aec001e",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "vzdsjyf9",
+     "name": "IQL-antmaze-large-diverse-v2-a8c7c90a",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.094,
+     "error": null
+    },
+    {
+     "id": "6gl2o9bj",
+     "name": "IQL-antmaze-large-diverse-v2-a94c3a5b",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.139,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "large-play",
+   "kind": "noterm_ENS_MEAN",
+   "sweep": "6m4e8mob",
+   "anchor": "ensemble_sweeps/sweep_antmaze_large_play_mean",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "k7zp3p0e",
+     "name": "IQL-antmaze-large-play-v2-c6aeaa9d",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.08,
+     "error": null
+    },
+    {
+     "id": "99uunegj",
+     "name": "IQL-antmaze-large-play-v2-bbb5651a",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.06500000000000002,
+     "error": null
+    },
+    {
+     "id": "ilj5weph",
+     "name": "IQL-antmaze-large-play-v2-728f555f",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.053000000000000005,
+     "error": null
+    },
+    {
+     "id": "91irmk3p",
+     "name": "IQL-antmaze-large-play-v2-fa204578",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.083,
+     "error": null
+    },
+    {
+     "id": "ejlofgn2",
+     "name": "IQL-antmaze-large-play-v2-c8f3301e",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.001,
+     "error": null
+    },
+    {
+     "id": "8v08dnfg",
+     "name": "IQL-antmaze-large-play-v2-9feda83e",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "5dg64vkm",
+     "name": "IQL-antmaze-large-play-v2-bc851474",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.26599999999999996,
+     "error": null
+    },
+    {
+     "id": "6atlfpxb",
+     "name": "IQL-antmaze-large-play-v2-28f32396",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.19,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "large-play",
+   "kind": "noterm_MR",
+   "sweep": "vsi5qvtv",
+   "anchor": "mr_sweeps/sweep_antmaze_large_play",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "qd2c5l1d",
+     "name": "IQL-antmaze-large-play-v2-4fbf36a5",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.177,
+     "error": null
+    },
+    {
+     "id": "j7uj7xh8",
+     "name": "IQL-antmaze-large-play-v2-068b573a",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.12000000000000004,
+     "error": null
+    },
+    {
+     "id": "jzn12jgs",
+     "name": "IQL-antmaze-large-play-v2-eab5c620",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.049,
+     "error": null
+    },
+    {
+     "id": "bm93oqtw",
+     "name": "IQL-antmaze-large-play-v2-6f649b73",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.12000000000000002,
+     "error": null
+    },
+    {
+     "id": "0cijfb1n",
+     "name": "IQL-antmaze-large-play-v2-a6663692",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "9rmu1lon",
+     "name": "IQL-antmaze-large-play-v2-54ad8b9d",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "jsmw9tgr",
+     "name": "IQL-antmaze-large-play-v2-15496b1d",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.312,
+     "error": null
+    },
+    {
+     "id": "8dt9m2mg",
+     "name": "IQL-antmaze-large-play-v2-ad09ccd7",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.156,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "large-play",
+   "kind": "noterm_NMR",
+   "sweep": "1rvmgkpm",
+   "anchor": "nmr_sweeps/sweep_antmaze_large_play",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "8sqnul4e",
+     "name": "IQL-antmaze-large-play-v2-d02c07bd",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.11200000000000002,
+     "error": null
+    },
+    {
+     "id": "3t6q3m85",
+     "name": "IQL-antmaze-large-play-v2-12eb8041",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.137,
+     "error": null
+    },
+    {
+     "id": "py66ko8s",
+     "name": "IQL-antmaze-large-play-v2-222329bc",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.043000000000000003,
+     "error": null
+    },
+    {
+     "id": "wdyljroj",
+     "name": "IQL-antmaze-large-play-v2-b4771417",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.11200000000000002,
+     "error": null
+    },
+    {
+     "id": "uc6wbptx",
+     "name": "IQL-antmaze-large-play-v2-6606d4e0",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "7co493hs",
+     "name": "IQL-antmaze-large-play-v2-232d535d",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "3aut3mso",
+     "name": "IQL-antmaze-large-play-v2-04ca1cb3",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.238,
+     "error": null
+    },
+    {
+     "id": "ousw2gqs",
+     "name": "IQL-antmaze-large-play-v2-b495e9e0",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.186,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "large-play",
+   "kind": "noterm_PT",
+   "sweep": "63gmvsfg",
+   "anchor": "pt_sweeps/sweep_antmaze_large_play",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "dc3pq3uz",
+     "name": "IQL-antmaze-large-play-v2-0a3cafa9",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.075,
+     "error": null
+    },
+    {
+     "id": "3n71kdf0",
+     "name": "IQL-antmaze-large-play-v2-a9fb3d05",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.126,
+     "error": null
+    },
+    {
+     "id": "qwzbjkv4",
+     "name": "IQL-antmaze-large-play-v2-119ff970",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.06300000000000001,
+     "error": null
+    },
+    {
+     "id": "7qb5fyko",
+     "name": "IQL-antmaze-large-play-v2-5784f709",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.11000000000000001,
+     "error": null
+    },
+    {
+     "id": "n45lkl9j",
+     "name": "IQL-antmaze-large-play-v2-abddf0db",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "93g67tbx",
+     "name": "IQL-antmaze-large-play-v2-e41b3e22",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "0b489rl5",
+     "name": "IQL-antmaze-large-play-v2-5facb18a",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.20600000000000002,
+     "error": null
+    },
+    {
+     "id": "x20p28gh",
+     "name": "IQL-antmaze-large-play-v2-88212992",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.20900000000000002,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "large-play",
+   "kind": "noterm_heuristic",
+   "sweep": "k6p741l8",
+   "anchor": "ctrl_sweeps/heuristic_antmaze_large_play",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": 3,
+   "notes": [],
+   "runs": [
+    {
+     "id": "htksh438",
+     "name": "IQL-antmaze-large-play-v2-6ef9c9e4",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "tgscdipy",
+     "name": "IQL-antmaze-large-play-v2-937f92cc",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "p5vu0j83",
+     "name": "IQL-antmaze-large-play-v2-9ca16a90",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "g5sbjbnl",
+     "name": "IQL-antmaze-large-play-v2-12d7d970",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.003,
+     "error": null
+    },
+    {
+     "id": "8cpmx6er",
+     "name": "IQL-antmaze-large-play-v2-e39d0143",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "c821y739",
+     "name": "IQL-antmaze-large-play-v2-431066a1",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "4y501n5u",
+     "name": "IQL-antmaze-large-play-v2-70798fc5",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.192,
+     "error": null
+    },
+    {
+     "id": "ly4odsur",
+     "name": "IQL-antmaze-large-play-v2-dc6681d0",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.15,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "large-play",
+   "kind": "noterm_task_reward",
+   "sweep": "c4us7e59",
+   "anchor": "tr_sweeps/sweep_antmaze_large_play",
+   "grid": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "mqyims6e",
+     "name": "IQL-antmaze-large-play-v2-80663b06",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.21399999999999997,
+     "error": null
+    },
+    {
+     "id": "crnsib9v",
+     "name": "IQL-antmaze-large-play-v2-72cf9a0d",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.009,
+     "error": null
+    },
+    {
+     "id": "y30bshkv",
+     "name": "IQL-antmaze-large-play-v2-dd7ca889",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.22200000000000003,
+     "error": null
+    },
+    {
+     "id": "x8kfpcld",
+     "name": "IQL-antmaze-large-play-v2-abad2160",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.191,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "medium-diverse",
+   "kind": "noterm_ENS_MEAN",
+   "sweep": "693djv0v",
+   "anchor": "ensemble_sweeps/sweep_antmaze_medium_diverse_mean",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "a95vxisp",
+     "name": "IQL-antmaze-medium-diverse-v2-fe37c0f6",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.06600000000000002,
+     "error": null
+    },
+    {
+     "id": "pp2nsisf",
+     "name": "IQL-antmaze-medium-diverse-v2-ebfae267",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.174,
+     "error": null
+    },
+    {
+     "id": "2filafis",
+     "name": "IQL-antmaze-medium-diverse-v2-646f0a18",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.345,
+     "error": null
+    },
+    {
+     "id": "yjuz3hye",
+     "name": "IQL-antmaze-medium-diverse-v2-b07192e1",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.089,
+     "error": null
+    },
+    {
+     "id": "obheezah",
+     "name": "IQL-antmaze-medium-diverse-v2-51d468cc",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.012,
+     "error": null
+    },
+    {
+     "id": "1fm37pbo",
+     "name": "IQL-antmaze-medium-diverse-v2-8711cb11",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.006999999999999999,
+     "error": null
+    },
+    {
+     "id": "utset4c6",
+     "name": "IQL-antmaze-medium-diverse-v2-e4ac9523",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.30799999999999994,
+     "error": null
+    },
+    {
+     "id": "hdi22nld",
+     "name": "IQL-antmaze-medium-diverse-v2-abdb7489",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.41600000000000004,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "medium-diverse",
+   "kind": "noterm_MR",
+   "sweep": "ib9i8gkl",
+   "anchor": "mr_sweeps/sweep_antmaze_medium_diverse",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "atoa1kso",
+     "name": "IQL-antmaze-medium-diverse-v2-48c39476",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.17099999999999999,
+     "error": null
+    },
+    {
+     "id": "qsd7ccjy",
+     "name": "IQL-antmaze-medium-diverse-v2-bf69664e",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.16,
+     "error": null
+    },
+    {
+     "id": "gly61ks1",
+     "name": "IQL-antmaze-medium-diverse-v2-79702eec",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.30599999999999994,
+     "error": null
+    },
+    {
+     "id": "9jk6h7dp",
+     "name": "IQL-antmaze-medium-diverse-v2-1228e206",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.11700000000000002,
+     "error": null
+    },
+    {
+     "id": "fclvr8e6",
+     "name": "IQL-antmaze-medium-diverse-v2-3f59bf09",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.006,
+     "error": null
+    },
+    {
+     "id": "p8d8tuqz",
+     "name": "IQL-antmaze-medium-diverse-v2-0a8db873",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.003,
+     "error": null
+    },
+    {
+     "id": "bemkjbos",
+     "name": "IQL-antmaze-medium-diverse-v2-d92bad5d",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.27599999999999997,
+     "error": null
+    },
+    {
+     "id": "ppfjxpwy",
+     "name": "IQL-antmaze-medium-diverse-v2-fe7732e0",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.31,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "medium-diverse",
+   "kind": "noterm_NMR",
+   "sweep": "wmjmser3",
+   "anchor": "nmr_sweeps/sweep_antmaze_medium_diverse",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "philu1om",
+     "name": "IQL-antmaze-medium-diverse-v2-a5a54b0d",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.438,
+     "error": null
+    },
+    {
+     "id": "rdf570n9",
+     "name": "IQL-antmaze-medium-diverse-v2-1179577d",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.38899999999999996,
+     "error": null
+    },
+    {
+     "id": "y8ru87tf",
+     "name": "IQL-antmaze-medium-diverse-v2-5640e0dc",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.38499999999999995,
+     "error": null
+    },
+    {
+     "id": "uky0679g",
+     "name": "IQL-antmaze-medium-diverse-v2-5906637d",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.21799999999999997,
+     "error": null
+    },
+    {
+     "id": "q0eykgei",
+     "name": "IQL-antmaze-medium-diverse-v2-ed40c6ce",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.002,
+     "error": null
+    },
+    {
+     "id": "eo2lgy2e",
+     "name": "IQL-antmaze-medium-diverse-v2-4dac93d7",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.005,
+     "error": null
+    },
+    {
+     "id": "ncs0w016",
+     "name": "IQL-antmaze-medium-diverse-v2-a9ac8c7a",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.32,
+     "error": null
+    },
+    {
+     "id": "h4ipwax7",
+     "name": "IQL-antmaze-medium-diverse-v2-fab68f45",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.275,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "medium-diverse",
+   "kind": "noterm_PT",
+   "sweep": "yg57ej60",
+   "anchor": "pt_sweeps/sweep_antmaze_medium_diverse",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "vkvrnila",
+     "name": "IQL-antmaze-medium-diverse-v2-1328b8e6",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.364,
+     "error": null
+    },
+    {
+     "id": "h08vubcq",
+     "name": "IQL-antmaze-medium-diverse-v2-bf5c453b",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.041999999999999996,
+     "error": null
+    },
+    {
+     "id": "lj2bn19m",
+     "name": "IQL-antmaze-medium-diverse-v2-9ecae7eb",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.189,
+     "error": null
+    },
+    {
+     "id": "i5yafbta",
+     "name": "IQL-antmaze-medium-diverse-v2-0eb78561",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.30200000000000005,
+     "error": null
+    },
+    {
+     "id": "f710r4ct",
+     "name": "IQL-antmaze-medium-diverse-v2-041f2bda",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.008,
+     "error": null
+    },
+    {
+     "id": "n1q7wfab",
+     "name": "IQL-antmaze-medium-diverse-v2-b2bf0af2",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.004,
+     "error": null
+    },
+    {
+     "id": "oyj76dxo",
+     "name": "IQL-antmaze-medium-diverse-v2-2f5a7043",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.368,
+     "error": null
+    },
+    {
+     "id": "4v6212v8",
+     "name": "IQL-antmaze-medium-diverse-v2-cf7524ad",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.30300000000000005,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "medium-diverse",
+   "kind": "noterm_heuristic",
+   "sweep": "xz9ueryd",
+   "anchor": "ctrl_sweeps/heuristic_antmaze_medium_diverse",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": 3,
+   "notes": [],
+   "runs": [
+    {
+     "id": "u56caa5r",
+     "name": "IQL-antmaze-medium-diverse-v2-b8ce307e",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.006,
+     "error": null
+    },
+    {
+     "id": "lw2ptw6x",
+     "name": "IQL-antmaze-medium-diverse-v2-b7b538ab",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "aqoqg1km",
+     "name": "IQL-antmaze-medium-diverse-v2-7353a6be",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.053000000000000005,
+     "error": null
+    },
+    {
+     "id": "kg5eofy6",
+     "name": "IQL-antmaze-medium-diverse-v2-ccdcee4c",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.094,
+     "error": null
+    },
+    {
+     "id": "3jl62jjz",
+     "name": "IQL-antmaze-medium-diverse-v2-aa885f51",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.006,
+     "error": null
+    },
+    {
+     "id": "25d48sa0",
+     "name": "IQL-antmaze-medium-diverse-v2-12e754d5",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.012,
+     "error": null
+    },
+    {
+     "id": "j5oh7ubq",
+     "name": "IQL-antmaze-medium-diverse-v2-21028974",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.304,
+     "error": null
+    },
+    {
+     "id": "jjfsxcd8",
+     "name": "IQL-antmaze-medium-diverse-v2-bdd4334f",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.33199999999999996,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "medium-diverse",
+   "kind": "noterm_task_reward",
+   "sweep": "4mdzt70q",
+   "anchor": "tr_sweeps/sweep_antmaze_medium_diverse",
+   "grid": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "2p7z8bi1",
+     "name": "IQL-antmaze-medium-diverse-v2-e64a2f22",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.384,
+     "error": null
+    },
+    {
+     "id": "oz7xdzci",
+     "name": "IQL-antmaze-medium-diverse-v2-2ea6fecc",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.32300000000000006,
+     "error": null
+    },
+    {
+     "id": "6rpx2jww",
+     "name": "IQL-antmaze-medium-diverse-v2-4a3f55f8",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.39699999999999996,
+     "error": null
+    },
+    {
+     "id": "txryo2s0",
+     "name": "IQL-antmaze-medium-diverse-v2-af6c58e3",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.337,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "medium-play",
+   "kind": "noterm_ENS_MEAN",
+   "sweep": "xwtwuvea",
+   "anchor": "ensemble_sweeps/sweep_antmaze_medium_play_mean",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "wzczhhvy",
+     "name": "IQL-antmaze-medium-play-v2-ea18ca32",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.678,
+     "error": null
+    },
+    {
+     "id": "g2ks7i5r",
+     "name": "IQL-antmaze-medium-play-v2-15a5bbd0",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.693,
+     "error": null
+    },
+    {
+     "id": "txsf7uox",
+     "name": "IQL-antmaze-medium-play-v2-92130c5a",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.499,
+     "error": null
+    },
+    {
+     "id": "vlm7k2ov",
+     "name": "IQL-antmaze-medium-play-v2-e3976e6e",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.45099999999999996,
+     "error": null
+    },
+    {
+     "id": "damhcki8",
+     "name": "IQL-antmaze-medium-play-v2-8fb2de6c",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.001,
+     "error": null
+    },
+    {
+     "id": "cv98m1qq",
+     "name": "IQL-antmaze-medium-play-v2-2b91dec8",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.001,
+     "error": null
+    },
+    {
+     "id": "gjhj0db2",
+     "name": "IQL-antmaze-medium-play-v2-89ca8781",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.325,
+     "error": null
+    },
+    {
+     "id": "smn67y34",
+     "name": "IQL-antmaze-medium-play-v2-3751ca68",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.277,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "medium-play",
+   "kind": "noterm_MR",
+   "sweep": "c0spiago",
+   "anchor": "mr_sweeps/sweep_antmaze_medium_play",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "9yggsdao",
+     "name": "IQL-antmaze-medium-play-v2-53a5d579",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.678,
+     "error": null
+    },
+    {
+     "id": "w2y0k269",
+     "name": "IQL-antmaze-medium-play-v2-5fd8dd4c",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.7369999999999999,
+     "error": null
+    },
+    {
+     "id": "e6uxpri4",
+     "name": "IQL-antmaze-medium-play-v2-5bb28627",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.6739999999999999,
+     "error": null
+    },
+    {
+     "id": "bouxn6nw",
+     "name": "IQL-antmaze-medium-play-v2-b168391c",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.5929999999999999,
+     "error": null
+    },
+    {
+     "id": "mffv98ia",
+     "name": "IQL-antmaze-medium-play-v2-948dd524",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "pgpf8mun",
+     "name": "IQL-antmaze-medium-play-v2-52cbc374",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.008,
+     "error": null
+    },
+    {
+     "id": "opxlbxuq",
+     "name": "IQL-antmaze-medium-play-v2-4d09bb6f",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.266,
+     "error": null
+    },
+    {
+     "id": "kmc3v2mw",
+     "name": "IQL-antmaze-medium-play-v2-9d73a624",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.269,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "medium-play",
+   "kind": "noterm_NMR",
+   "sweep": "e32ne9dd",
+   "anchor": "nmr_sweeps/sweep_antmaze_medium_play",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "k6rqc57p",
+     "name": "IQL-antmaze-medium-play-v2-ef62906e",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.675,
+     "error": null
+    },
+    {
+     "id": "yv0rrywr",
+     "name": "IQL-antmaze-medium-play-v2-00b257d4",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.7230000000000001,
+     "error": null
+    },
+    {
+     "id": "woowmu88",
+     "name": "IQL-antmaze-medium-play-v2-f6739f2a",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.595,
+     "error": null
+    },
+    {
+     "id": "jttdypm1",
+     "name": "IQL-antmaze-medium-play-v2-a5b964c7",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.662,
+     "error": null
+    },
+    {
+     "id": "nlstihqi",
+     "name": "IQL-antmaze-medium-play-v2-ffcdc133",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "me0dtzmd",
+     "name": "IQL-antmaze-medium-play-v2-d812ada4",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.0,
+     "error": null
+    },
+    {
+     "id": "14esj0sx",
+     "name": "IQL-antmaze-medium-play-v2-978f48ff",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.32599999999999996,
+     "error": null
+    },
+    {
+     "id": "he0f5dcb",
+     "name": "IQL-antmaze-medium-play-v2-3f6cd4f8",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.32799999999999996,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "medium-play",
+   "kind": "noterm_PT",
+   "sweep": "2ruyxjox",
+   "anchor": "pt_sweeps/sweep_antmaze_medium_play",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "gzvniezo",
+     "name": "IQL-antmaze-medium-play-v2-27c9b9a2",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.362,
+     "error": null
+    },
+    {
+     "id": "f01ov3tv",
+     "name": "IQL-antmaze-medium-play-v2-9ef80113",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.42400000000000004,
+     "error": null
+    },
+    {
+     "id": "3ddas7j3",
+     "name": "IQL-antmaze-medium-play-v2-8a82bf3e",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.001,
+     "error": null
+    },
+    {
+     "id": "qbmoijxf",
+     "name": "IQL-antmaze-medium-play-v2-3a8124a2",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.35699999999999993,
+     "error": null
+    },
+    {
+     "id": "qhygqofv",
+     "name": "IQL-antmaze-medium-play-v2-765a31b1",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.005,
+     "error": null
+    },
+    {
+     "id": "cqzqpwag",
+     "name": "IQL-antmaze-medium-play-v2-196ea5eb",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.004,
+     "error": null
+    },
+    {
+     "id": "hsdeedoy",
+     "name": "IQL-antmaze-medium-play-v2-14173095",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.35,
+     "error": null
+    },
+    {
+     "id": "i7001rd7",
+     "name": "IQL-antmaze-medium-play-v2-a98964ac",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.32099999999999995,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "medium-play",
+   "kind": "noterm_heuristic",
+   "sweep": "9mfp76ih",
+   "anchor": "ctrl_sweeps/heuristic_antmaze_medium_play",
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_with_terminals": 3,
+   "notes": [],
+   "runs": [
+    {
+     "id": "z9io5aw9",
+     "name": "IQL-antmaze-medium-play-v2-9b4eab51",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.019000000000000003,
+     "error": null
+    },
+    {
+     "id": "yme8312q",
+     "name": "IQL-antmaze-medium-play-v2-689e4b82",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.018,
+     "error": null
+    },
+    {
+     "id": "lyt3lzha",
+     "name": "IQL-antmaze-medium-play-v2-a168e56b",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.11900000000000002,
+     "error": null
+    },
+    {
+     "id": "xtsk21v1",
+     "name": "IQL-antmaze-medium-play-v2-5c62230b",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.12100000000000002,
+     "error": null
+    },
+    {
+     "id": "uxxtxs0q",
+     "name": "IQL-antmaze-medium-play-v2-32d2782a",
+     "state": "finished",
+     "normalize_reward": 4,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.004,
+     "error": null
+    },
+    {
+     "id": "qtjuplfj",
+     "name": "IQL-antmaze-medium-play-v2-8c1e13ee",
+     "state": "finished",
+     "normalize_reward": 5,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.002,
+     "error": null
+    },
+    {
+     "id": "t280d87u",
+     "name": "IQL-antmaze-medium-play-v2-c76fae29",
+     "state": "finished",
+     "normalize_reward": 6,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.31900000000000006,
+     "error": null
+    },
+    {
+     "id": "w6am9c7y",
+     "name": "IQL-antmaze-medium-play-v2-66eac918",
+     "state": "finished",
+     "normalize_reward": 7,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.41200000000000003,
+     "error": null
+    }
+   ]
+  },
+  {
+   "dataset": "medium-play",
+   "kind": "noterm_task_reward",
+   "sweep": "jyibswrv",
+   "anchor": "tr_sweeps/sweep_antmaze_medium_play",
+   "grid": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "used_with_terminals": null,
+   "notes": [],
+   "runs": [
+    {
+     "id": "njoqrddu",
+     "name": "IQL-antmaze-medium-play-v2-8eca0a19",
+     "state": "finished",
+     "normalize_reward": 0,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.6679999999999999,
+     "error": null
+    },
+    {
+     "id": "5bn38vbz",
+     "name": "IQL-antmaze-medium-play-v2-d3a46c8d",
+     "state": "finished",
+     "normalize_reward": 1,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.5680000000000001,
+     "error": null
+    },
+    {
+     "id": "e3nuysrt",
+     "name": "IQL-antmaze-medium-play-v2-90628379",
+     "state": "finished",
+     "normalize_reward": 2,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.272,
+     "error": null
+    },
+    {
+     "id": "462vcopl",
+     "name": "IQL-antmaze-medium-play-v2-6af762a6",
+     "state": "finished",
+     "normalize_reward": 3,
+     "seed": 0,
+     "n_points": 200,
+     "score": 0.36700000000000005,
+     "error": null
+    }
+   ]
+  }
+ ]
+}

@@ -366,8 +366,9 @@ def summarize_reading(r):
     return out
 
 
-def readings(snap, conds, read):
-    """{(study, ladder, fam): {stat: summary}} for every family whose registered reading was made."""
+def raw_readings(snap, conds, read, stat="L10"):
+    """{(study, ladder): (res, use)} -- rq1_readout.run's own output for the four registered readings, with
+    each cell scored by `stat` (L10 = the registered score).  Gated as §14.5 gates (read = registered_read())."""
     import rq1_readout as Q
     import repl_readout as RP
     _argv, sys.argv = sys.argv, [sys.argv[0]]
@@ -380,27 +381,34 @@ def readings(snap, conds, read):
     winners, gwin = snap["winners"], snap["grid_winners"]
     s1 = [c for c in conds if c["study"] == "study1"]
     rp = [c for c in conds if c["study"] == "repl"]
+    c1 = as_cells(s1, stat)
+    cr = as_cells(rp, stat, unit_of=lambda s: s - RP.OFFSET)
+    out = {}
+    for ladder in ("sparsity", "noise"):
+        fams = read[("study1", ladder)]
+        std, cand = copy.deepcopy(_group(c1, f"std_{ladder}")), gate_cand(copy.deepcopy(_group(c1, f"cand_{ladder}")), fams)
+        std, cand, full = Q.assemble(std, cand, _group(c1, "anchor"), _group(c1, "ctrl"), winners, gwin)
+        full = {k: (v if (k[1] in fams or k[1] == "task_reward") else None) for k, v in full.items()}
+        cand = {k: (v if k[1] in fams else None) for k, v in cand.items()}
+        res, use, _, _ = Q.run(ladder, std, cand, full, _group(c1, "ctrl"), acc1)
+        out[("study1", ladder)] = ({f: r for f, r in res.items() if f in fams}, use)
+        fams = read[("repl", ladder)]
+        rcells = {c["name"]: v for (g, k), v in cr.items() for c in rp if (c["group"], c["key"]) == (g, k)}
+        std, cand, full, ctrl = RP.arrange(rcells, Y)
+        cand = {k: (v if k[1] in fams else None) for k, v in cand.items()}
+        full = {k: (v if (k[1] in fams or k[1] == "task_reward") else None) for k, v in full.items()}
+        res, use, _, _ = Q.run(ladder, std, cand, full, ctrl, accr)
+        out[("repl", ladder)] = ({f: r for f, r in res.items() if f in fams}, use)
+    return out
+
+
+def readings(snap, conds, read):
+    """{(study, ladder, fam): {stat: summary}} for every family whose registered reading was made."""
     out = {}
     for stat in STATS:
-        c1 = as_cells(s1, stat)
-        cr = as_cells(rp, stat, unit_of=lambda s: s - RP.OFFSET)
-        for ladder in ("sparsity", "noise"):
-            fams = read[("study1", ladder)]
-            std, cand = copy.deepcopy(_group(c1, f"std_{ladder}")), gate_cand(copy.deepcopy(_group(c1, f"cand_{ladder}")), fams)
-            std, cand, full = Q.assemble(std, cand, _group(c1, "anchor"), _group(c1, "ctrl"), winners, gwin)
-            full = {k: (v if (k[1] in fams or k[1] == "task_reward") else None) for k, v in full.items()}
-            cand = {k: (v if k[1] in fams else None) for k, v in cand.items()}
-            res, _, _, _ = Q.run(ladder, std, cand, full, _group(c1, "ctrl"), acc1)
-            for fam in fams:
-                out.setdefault(("study1", ladder, fam), {})[stat] = summarize_reading(res.get(fam))
-            fams = read[("repl", ladder)]
-            rcells = {c["name"]: v for (g, k), v in cr.items() for c in rp if (c["group"], c["key"]) == (g, k)}
-            std, cand, full, ctrl = RP.arrange(rcells, Y)
-            cand = {k: (v if k[1] in fams else None) for k, v in cand.items()}
-            full = {k: (v if (k[1] in fams or k[1] == "task_reward") else None) for k, v in full.items()}
-            res, _, _, _ = Q.run(ladder, std, cand, full, ctrl, accr)
-            for fam in fams:
-                out.setdefault(("repl", ladder, fam), {})[stat] = summarize_reading(res.get(fam))
+        for (study, ladder), (res, _) in raw_readings(snap, conds, read, stat).items():
+            for fam, r in res.items():
+                out.setdefault((study, ladder, fam), {})[stat] = summarize_reading(r)
     return out
 
 
