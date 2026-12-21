@@ -126,7 +126,7 @@ def labels_table(L):
 def normgrid_table(grids, scoring_cells):
     import eval_readout as R
     g = {x["dataset"]: x for x in grids if x["kind"] == "noterm_heuristic"}
-    rows = ["  \\multicolumn{5}{@{}l}{\\textit{Without terminals, seed 0 (Study 1's selection grid)}} \\\\"]
+    rows = ["  \\multicolumn{5}{@{}l}{\\textit{Without terminals, seed 0 (the original study's selection grid)}} \\\\"]
     for k in range(8):
         vals = []
         for v in VARIANTS:
@@ -143,8 +143,8 @@ def normgrid_table(grids, scoring_cells):
     rows.append("  Without, at the grid winner & " + " & ".join(
         f"{ms(scoring_cells[(v, 'atwin_heuristic')])} ({scoring_cells[(v, 'atwin_heuristic')]['index']})" for v in VARIANTS) + " \\\\")
     return tabular("@{}l r r r r@{}", "Index & " + " & ".join(SHORT[v] for v in VARIANTS), rows,
-                   foot=["Scores in points. $^\\ast$ leaky without terminals. Study 1 ran no with-terminals grid "
-                         "for the heuristic:", "its index was fixed at 3 in advance. In parentheses: the grid winner's index."],
+                   foot=["Scores in points. $^\\ast$ leaky without terminals. The original study ran no "
+                         "with-terminals grid for the heuristic:", "its index was fixed at 3 in advance. In parentheses: the grid winner's index."],
                    ncol=5)
 
 
@@ -206,7 +206,7 @@ def normtest_table(res, fams, decision):
                    "& N, with & N, without & F, with & F, without", rows,
                    foot=["(i): each family's $S_A - S_S$ in points (exact stratified 95\\% interval); $^\\times$: its lower end is "
                          "below $-10$. N: index 0; F: index 2;",
-                         "S: Study 1's selection, leak-free. An arm passes a protocol on (i), or on (ii) and the floor. "
+                         "S: the original study's selection, leak-free. An arm passes a protocol on (i), or on (ii) and the floor.",
                          f"Decision: {decision}."], ncol=5)
 
 

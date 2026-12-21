@@ -44,8 +44,8 @@ COPY = os.path.join(HERE, "out", "icml")
 FAMS = ("MR", "PT", "NMR", "ENS_MEAN")
 FAM_TEX = {"MR": "MR", "PT": "PT", "NMR": "NMR", "ENS_MEAN": "Ensemble mean"}
 FAM_SHORT = {"MR": "MR", "PT": "PT", "NMR": "NMR", "ENS_MEAN": "Ens.\\ mean"}
-BLOCKS = (("study1", "sparsity", "Study 1, sparsity", "rq1_readout_latest.txt"),
-          ("study1", "noise", "Study 1, label noise", "rq1_readout_noise_latest.txt"),
+BLOCKS = (("study1", "sparsity", "Original, sparsity", "rq1_readout_latest.txt"),
+          ("study1", "noise", "Original, label noise", "rq1_readout_noise_latest.txt"),
           ("repl", "sparsity", "Replication, sparsity", "repl_rq1_readout_latest.txt"),
           ("repl", "noise", "Replication, label noise", "repl_rq1n_readout_latest.txt"))
 PART_LINE = {"manip": "manipulation check", "a": "(a) candidate slope", "b": "(b) candidate - standard",
@@ -166,7 +166,7 @@ def full_table(R, use, log):
         unit = "points per halving" if ladder == "sparsity" else "points per 10\\% flipped"
         if i:
             rows.append("  \\midrule")
-        rows.append(f"  \\multicolumn{{5}}{{@{{}}l}}{{\\textit{{{title}}}{dag} (RQ1: {ladder_word(res)}; slopes in {unit})}} \\\\")
+        rows.append(f"  \\multicolumn{{5}}{{@{{}}l}}{{\\textit{{{title}}}{dag} (Hypothesis: {ladder_word(res)}; slopes in {unit})}} \\\\")
         rows.append("  Verdict & " + " & ".join(verdict_cell(res[f]) for f in FAMS) + " \\\\")
         rows.append("  (a) without terminals & " + " & ".join(est_cell(res[f]["a"], "a", ladder) for f in FAMS) + " \\\\")
         rows.append("  (b) without $-$ with & " + " & ".join(est_cell(res[f]["b"], "b", ladder) for f in FAMS) + " \\\\")
@@ -183,7 +183,7 @@ def full_table(R, use, log):
 def onecol_table(R, use):
     head = "  & " + " & ".join(FAM_SHORT[f] for f in FAMS) + " \\\\"
     rows = ["\\begin{tabular}{@{}l c c c c@{}}", "  \\toprule", head, "  \\midrule"]
-    short = {"Study 1, sparsity": "S1 sparsity", "Study 1, label noise": "S1 noise",
+    short = {"Original, sparsity": "O sparsity", "Original, label noise": "O noise",
              "Replication, sparsity": "R sparsity", "Replication, label noise": "R noise"}
     for study, ladder, title, _ in BLOCKS:
         res = R[(study, ladder)]
@@ -194,7 +194,7 @@ def onecol_table(R, use):
         rows.append(f"  {short[title]}{'$^\\dagger$' if study == 'repl' else ''} & " + " & ".join(cells) + " \\\\")
     excl = ", ".join(v for v, u in use.items() if not u["usable"])
     rows += ["  \\bottomrule",
-             f"  \\multicolumn{{5}}{{@{{}}l}}{{\\footnotesize S1: Study 1; R: replication. S: sensitive.}} \\\\",
+             f"  \\multicolumn{{5}}{{@{{}}l}}{{\\footnotesize O: the original study; R: the replication. S: sensitive.}} \\\\",
              f"  \\multicolumn{{5}}{{@{{}}l}}{{\\footnotesize Bold: the failing condition. $^\\dagger$ {excl} excluded.}} \\\\",
              "\\end{tabular}"]
     return "\n".join(rows) + "\n"
@@ -229,7 +229,7 @@ def appendix_table(R, use):
 
 
 def verdict_word(res):
-    return "RQ1: " + ladder_word(res)
+    return "Hypothesis: " + ladder_word(res)
 
 
 def header(snap):

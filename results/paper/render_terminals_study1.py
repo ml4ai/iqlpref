@@ -149,12 +149,13 @@ def table(C, log):
                 rows.append(f"  & {SHORT[v]}{ex} & {d['index']} & {iv(P(d['s1']))} & {iv(P(d['repl']))} & {iv(P(d['diff']))} \\\\")
             log(f"  {ladder:8s} {fam:9s} S1 all {_t(P(r['s1_all']))}  S1 usable {_t(P(r['s1_usable']))}  repl {_t(P(r['repl']))}  "
                 f"repl-S1 {_t(P(r['diff']))}")
-    return ("\\begin{tabular}{@{}l l c l l l@{}}\n  \\toprule\n  Family & Datasets & Index & Study 1, with terminals & "
-            "Replication, with terminals & Replication $-$ Study 1 \\\\\n  \\midrule\n" + "\n".join(rows) +
+    return ("\\begin{tabular}{@{}l l c l l l@{}}\n  \\toprule\n  Family & Datasets & Index & Original, with terminals & "
+            "Replication, with terminals & Replication $-$ original \\\\\n  \\midrule\n" + "\n".join(rows) +
             "\n  \\bottomrule\n"
-            "  \\multicolumn{6}{@{}l}{\\footnotesize Degradation slopes with terminals (positive = the score falls). Index: "
-            "Study 1's with-terminals normalization index; the replication} \\\\\n"
-            "  \\multicolumn{6}{@{}l}{\\footnotesize uses index 0 throughout. The difference is on the same datasets, unpaired "
+            "  \\multicolumn{6}{@{}l}{\\footnotesize Degradation slopes with terminals (positive = the score falls).} \\\\\n"
+            "  \\multicolumn{6}{@{}l}{\\footnotesize Index: the original study's with-terminals normalization index; "
+            "the replication uses index 0 throughout.} \\\\\n"
+            "  \\multicolumn{6}{@{}l}{\\footnotesize The difference is on the same datasets, unpaired "
             "(different seeds and models), with an exact 95\\% interval.} \\\\\n"
             "  \\multicolumn{6}{@{}l}{\\footnotesize $^\\dagger$ excluded from the replication's pooled values by its usability "
             "check.} \\\\\n\\end{tabular}\n")

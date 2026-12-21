@@ -571,7 +571,7 @@ def rq1_table_icml(t5, ncol=8):
         if head is not None:
             if body:
                 body.append("  \\midrule")
-            title = f"{'Study 1' if head[0] == 'study1' else 'Replication'}, {'sparsity' if head[1] == 'sparsity' else 'label noise'}"
+            title = f"{'Original' if head[0] == 'study1' else 'Replication'}, {'sparsity' if head[1] == 'sparsity' else 'label noise'}"
             body.append(f"  \\multicolumn{{{ncol}}}{{@{{}}l}}{{\\textit{{{title}}}}} \\\\")
         for i, stat in enumerate(STATS):
             sm = by.get(stat, {})
