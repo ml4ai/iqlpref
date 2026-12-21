@@ -439,6 +439,36 @@ def repl_inputs(path, log):
     return std, cand, acc, index, snap["meta"]
 
 
+def trivial_leak_onecol(anchor, ctrl, gwin, winners, log):
+    """Table 1 for ICML (§14.242 item 3): one tabular, two panels.  (a) the trivial-reward contrast
+    with terminals, the SD on a second row per reward in \\footnotesize (§14.224's option 2, chosen
+    2026-12-20); (b) the leak control, large-diverse without terminals.  The same cells and numbers
+    as tab_prelim_trivial and tab_prelim_leak."""
+    def ms(c):
+        m = stats(c)
+        return None if m is None else m
+    rows = ["  \\multicolumn{5}{@{}l}{(a) With terminals, full data} \\\\",
+            "  \\cmidrule(r){1-5}",
+            "  Reward & " + " & ".join(SHORT[v] for v in VARIANTS) + " \\\\", "  \\midrule"]
+    for label, get in zip(TRIVIAL_ONECOL, (lambda v: ctrl.get((v, "trivial_zero")),
+                                           lambda v: ctrl.get((v, "trivial_mean")),
+                                           lambda v: task_r1(anchor, v, lambda s: None),
+                                           lambda v: anchor.get((f"antmaze-{v}-v2", "MR")))):
+        cs = [ms(get(v)) for v in VARIANTS]
+        rows.append(f"  {label} & " + " & ".join("n/a" if c is None else f"${r1(c[0])}$" for c in cs) + " \\\\")
+        rows.append("  & " + " & ".join("" if c is None else f"{{\\footnotesize ($\\pm${r1(c[1])})}}" for c in cs) + " \\\\")
+        log(f"  (a) {label:18s} " + "  ".join("n/a" if c is None else f"{r1(c[0])} ± {r1(c[1])}" for c in cs))
+    v = LEAK_VARIANT
+    rows += ["  \\midrule", f"  \\multicolumn{{5}}{{@{{}}l}}{{(b) The leak control: {SHORT[v]}, without terminals, full data}} \\\\",
+             "  \\cmidrule(r){1-5}", "  Reward & Index & As run & Leak-free & \\\\", "  \\midrule"]
+    for label, orig, lf in (("Motion", ctrl.get((v, "atwin_heuristic")), ctrl.get((v, "leakfree_heuristic"))),
+                            ("MR", C.at_winner(ctrl, gwin, winners, v, "MR"), ctrl.get((v, "leakfree_MR")))):
+        idx = orig["index"] if orig else None
+        rows.append(f"  {label} & {idx} & {pm(orig)} & {pm(lf)} & \\\\")
+        log(f"  (b) {label:8s} index {idx}  as run {pm(orig)}  leak-free {pm(lf)}")
+    return ("\\begin{tabular}{@{}l r r r r@{}}\n  \\toprule\n" + "\n".join(rows) + "\n  \\bottomrule\n\\end{tabular}\n")
+
+
 def render_icml(snap, std, cand, acc, gwin, anchor, ctrl, winners, out_dir, copy_dir, scoring, log):
     """Every ICML output; returns {name: info} for the report."""
     import icml_style as I
@@ -466,7 +496,8 @@ def render_icml(snap, std, cand, acc, gwin, anchor, ctrl, winners, out_dir, copy
                 f"{k} " + " ".join("n/a" if a is None else r1(a) for a in ser[v][k]) for k in ("acc", "with", "without")))
     tables = {"tab_trivial_onecol.tex": trivial_table(anchor, ctrl, lambda s: None, labels=TRIVIAL_ONECOL,
                                                       heads=tuple(SHORT[v] for v in VARIANTS)),
-              "tab_leak_onecol.tex": leak_table(ctrl, gwin, winners, lambda s: None)}
+              "tab_leak_onecol.tex": leak_table(ctrl, gwin, winners, lambda s: None),
+              "tab_trivial_leak_onecol.tex": trivial_leak_onecol(anchor, ctrl, gwin, winners, log)}
     for name, body in tables.items():
         with open(os.path.join(out_dir, name), "w") as f:
             f.write(header(snap) + body)
@@ -542,6 +573,20 @@ def selftest(snapshot=SNAPSHOT):
         assert [r.split("&", 1)[1] for r in prop_t.splitlines() if "\\pm" in r] == \
             [r.split("&", 1)[1] for r in t.splitlines() if "\\pm" in r], "the one-column table's numbers differ"
         assert info["tab_leak_onecol.tex"]["width_pt"] > 0
+        # the merged Table 1 (§14.242 item 3): the same means and SDs as the two tables, and it fits
+        import re
+        m = open(os.path.join(d, "icml", "tab_trivial_leak_onecol.tex")).read()
+        nums = lambda txt: re.findall(r"[0-9]+\.[0-9]", txt)
+        want = [x for r in prop_t.splitlines() if "\\pm" in r for x in nums(r.split("&", 1)[1])]
+        got_a = m.split("(b) The leak control")[0]
+        mean_rows = [r for r in got_a.splitlines() if r.strip().startswith(TRIVIAL_ONECOL)]
+        sd_rows = [r for r in got_a.splitlines() if "footnotesize" in r]
+        got = [x for mr, sr in zip(mean_rows, sd_rows) for pair in zip(nums(mr), nums(sr)) for x in pair]
+        assert got == want, (got, want)
+        leak = leak_table(groups["ctrl"], gwin, winners, lambda s: None)
+        assert nums(m.split("(b) The leak control")[1]) == [x for r in leak.splitlines() if "\\pm" in r
+                                                             for x in nums(r.split("&", 2)[2])]
+        assert info["tab_trivial_leak_onecol.tex"]["fits"]
     print("selftest OK")
     return 0
 
