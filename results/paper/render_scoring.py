@@ -62,6 +62,8 @@ import hold                                                # noqa: E402
 SNAPSHOT = os.path.join(HERE, "snapshot_scoring.json")
 OUT = os.path.expanduser("~/Research/loren/proposal/figures/generated")
 COPY = os.path.join(HERE, "out")
+OUT_ICML = os.path.expanduser("~/Research/loren/icml2027/figures/generated")
+COPY_ICML = os.path.join(HERE, "out", "icml")
 STATS = ("L10", "LAST", "MAX")
 FAMS = ("MR", "PT", "NMR", "ENS_MEAN")
 FAM_TEX = {"MR": "MR", "PT": "PT", "NMR": "NMR", "ENS_MEAN": "Ensemble mean"}
@@ -351,6 +353,24 @@ def effect(units):
             "p_one": 0.5 * (1 + math.erf(abs(z) / math.sqrt(2))) if z is not None else None}
 
 
+def icml_units(t5):
+    """The paper's units (§14.242, §14.243): summarize_reading reports every slope x100; on the noise
+    ladder that is points per unit of flip fraction, so x0.1 gives points per 10% of labels flipped.
+    Δ/σ, P(one unit) and p are unitless and stay."""
+    out = {}
+    for (study, ladder, fam), by in t5.items():
+        f = 0.1 if ladder == "noise" else 1.0
+        nb = {}
+        for stat, sm in by.items():
+            sm = dict(sm)
+            for part in ("a", "b"):
+                if part in sm:
+                    sm[part] = dict(sm[part], **{k: f * sm[part][k] for k in ("mean", "lower", "upper", "width", "delta", "sigma")})
+            nb[stat] = sm
+        out[(study, ladder, fam)] = nb
+    return out
+
+
 def summarize_reading(r):
     if not r or r.get("status") != "READ":
         return {"status": "NOT READ", "why": (r or {}).get("why")}
@@ -501,6 +521,75 @@ def rq1_table(t5, log):
                    "(b) width & (b) $\\Delta/\\sigma$ & Verdict", body)
 
 
+SHORT_DS = {"medium-play": "m-play", "medium-diverse": "m-div", "large-play": "l-play", "large-diverse": "l-div"}
+SHORT_PROT = {"with": "with", "without": "without"}
+
+
+def _blocks(items, key):
+    """Rows grouped under a \\multicolumn heading whenever key(item) changes."""
+    last = object()
+    for it in items:
+        k = key(it)
+        yield (k if k != last else None), it
+        last = k
+
+
+def stats_table_icml(t3, ncol=8):
+    body = []
+    for head, ((fam, ds, p), r) in _blocks(t3.items(), lambda kv: kv[0][0]):
+        if head is not None:
+            if body:
+                body.append("  \\midrule")
+            body.append(f"  \\multicolumn{{{ncol}}}{{@{{}}l}}{{\\textit{{{FAM_TEX[head]}}}}} \\\\")
+        body.append(f"  {SHORT_DS[ds]} & {SHORT_PROT[p]} & {r['runs']} & ${r1(r['L10'])}$ & ${r1(r['LAST'])}$ & "
+                    f"${r1(r['MAX'])}$ & {iv(r['LAST-L10'])} & {iv(r['MAX-L10'])} \\\\")
+    return tabular("@{}l l r r r r l l@{}",
+                   "Dataset & Terminals & Runs & L10 & LAST & MAX & LAST $-$ L10 [95\\%] & MAX $-$ L10 [95\\%]", body)
+
+
+def noise_table_icml(t4, ncol=10):
+    body = []
+    for head, ((fam, ds, p), s) in _blocks(t4.items(), lambda kv: kv[0][0]):
+        if head is not None:
+            if body:
+                body.append("  \\midrule")
+            body.append(f"  \\multicolumn{{{ncol}}}{{@{{}}l}}{{\\textit{{{FAM_TEX[head]}}}}} \\\\")
+        body.append(f"  {SHORT_DS[ds]} & {SHORT_PROT[p]} & {s['runs']} & "
+                    f"${sr1(s['drift_median'])}$ {{\\footnotesize [${sr1(s['drift_q1'])}, {sr1(s['drift_q3'])}$]}} & "
+                    f"${r1(100 * s['drift_big'], '1')}\\%$ & {opt(s['slope_median'], '0.01', True)} & "
+                    f"${sr1(s['l10_minus_last'])}$ & {opt(s['var_ratio_median'], '0.01')} & "
+                    f"{opt(s['rho1'], '0.01', True)} & {opt(s['sd_ratio_median'], '0.01')} \\\\")
+    return tabular("@{}l l r l r r r r r r@{}",
+                   "Dataset & Term. & Runs & Drift [IQR] & $|d|{>}5$ & Slope & L10$-$LAST & Var.\\ r. & $\\rho_1$ & SD r.", body)
+
+
+def rq1_table_icml(t5, ncol=8):
+    body = []
+    order = {"study1": 0, "repl": 1, "sparsity": 0, "noise": 1}
+    items = sorted(t5.items(), key=lambda kv: (order[kv[0][0]], order[kv[0][1]], FAMS.index(kv[0][2])))
+    for head, ((study, ladder, fam), by) in _blocks(items, lambda kv: kv[0][:2]):
+        if head is not None:
+            if body:
+                body.append("  \\midrule")
+            title = f"{'Study 1' if head[0] == 'study1' else 'Replication'}, {'sparsity' if head[1] == 'sparsity' else 'label noise'}"
+            body.append(f"  \\multicolumn{{{ncol}}}{{@{{}}l}}{{\\textit{{{title}}}}} \\\\")
+        for i, stat in enumerate(STATS):
+            sm = by.get(stat, {})
+            lab = FAM_TEX[fam] if i == 0 else ""
+            if sm.get("status") != "READ" or "b" not in sm:
+                body.append(f"  {lab} & {stat} & \\multicolumn{{6}}{{l}}{{not read}} \\\\")
+                continue
+            a, b = sm["a"], sm["b"]
+            vf = sm["verdict_full"]
+            tags = [t for t in ("(a)", "(b)", "(c)") if t in vf] if not vf.startswith("SENSITIVE") else []
+            short = "flagged" if vf.startswith("FLAGGED") else ("S" if not tags else ", ".join(tags))
+            body.append(f"  {lab} & {stat} & {iv(a)} & ${fmt_p(a['p'])}$ & {iv(b)} & ${fmt_p(b['p'])}$ & "
+                        f"{opt(b['z'], '0.01', True)} & {short} \\\\")
+    return tabular("@{}l l l r l r r l@{}",
+                   "Family & Stat. & (a) slope [95\\%] & $p$ & (b) slope diff.\\ [95\\%] & $p$ & (b) $\\Delta/\\sigma$ & Verdict",
+                   body)
+
+
 def ptarm_table(cells, log):
     body = []
     for fam in FAMS:
@@ -572,11 +661,16 @@ def main():
     ap.add_argument("--snapshot", default=SNAPSHOT)
     ap.add_argument("--out", default=OUT)
     ap.add_argument("--no-copy", action="store_true")
+    ap.add_argument("--target", choices=("proposal", "icml"), default="proposal",
+                    help="icml (§14.242 item 7): the paper's units (noise slopes per 10%% flipped), to the ICML folders")
     ap.add_argument("--selftest", action="store_true")
     hold.parse()
     a = ap.parse_args()
     if a.selftest:
         return selftest()
+    icml = a.target == "icml"
+    if icml and a.out == OUT:
+        a.out = OUT_ICML
     snap = json.load(open(a.snapshot))
     m = snap["meta"]
     print(f"snapshot {os.path.relpath(a.snapshot)}: extracted {m['extracted_utc']} from {m['wandb']}, "
@@ -604,7 +698,16 @@ def main():
     print("  pooled:", json.dumps({k: (round(v, 4) if isinstance(v, float) else v) for k, v in t4_all.items()}))
     print("\nITEM 4e -- tab_scoring_rq1.tex")
     t5 = readings(snap, conds, read)
+    if icml:
+        t5 = icml_units(t5)
     out["tab_scoring_rq1.tex"] = rq1_table(t5, log)
+    if icml:
+        out["tab_scoring_stats.tex"] = stats_table_icml(t3)
+        out["tab_scoring_noise.tex"] = noise_table_icml(t4)
+        out["tab_scoring_rq1.tex"] = rq1_table_icml(t5)
+        out["tab_scoring_rq1.tex"] = out["tab_scoring_rq1.tex"].replace(
+            "\\end{tabular}", "  \\multicolumn{8}{@{}l}{\\footnotesize Slopes in points per halving of the training pairs "
+            "(sparsity) and per 10\\% of labels flipped (noise).} \\\\\n\\end{tabular}")
     print("\nITEM 2 -- tab_scoring_ptarm.tex (the PT-pipeline reference arm R, medium-diverse)")
     out["tab_scoring_ptarm.tex"] = ptarm_table(cells, log)
     print("\nSENTENCES")
@@ -612,9 +715,23 @@ def main():
         print(f"  {k}. {s}")
     stamp = (f"% generated by results/paper/render_scoring.py from snapshot_scoring.json "
              f"(extracted {m['extracted_utc']}, iqlpref {m['iqlpref']['commit'][:7]}); handoff §14.221\n")
+    if icml:
+        stamp = stamp.replace("handoff §14.221", "handoff §14.221; ICML target, §14.242 item 7")
     os.makedirs(a.out, exist_ok=True)
     for name, body in out.items():
         open(os.path.join(a.out, name), "w").write(stamp + body)
+    if icml:
+        import icml_style as IS
+        if not a.no_copy:
+            os.makedirs(COPY_ICML, exist_ok=True)
+            for name in out:
+                shutil.copy(os.path.join(a.out, name), os.path.join(COPY_ICML, name))
+        for name, body in out.items():
+            w = IS.tabular_width(body)
+            lim = IS.TEXT_W * 72.27
+            print(f"  {name}: {w:.2f} pt under \\small; full width {lim:.2f} pt: " + ("fits" if w <= lim else f"TOO WIDE by {w - lim:.2f} pt"))
+        print(f"\nwrote {', '.join(out)} to {a.out}" + ("" if a.no_copy else f" (copy in {COPY_ICML})"))
+        return 0
     if not a.no_copy:
         os.makedirs(COPY, exist_ok=True)
         for name in out:

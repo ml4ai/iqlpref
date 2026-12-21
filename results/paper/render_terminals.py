@@ -98,12 +98,27 @@ def summarize(r):
     return out
 
 
+def in_points(S):
+    """S with every slope in the paper's units (icml_style: points per halving, points per 10% flipped)."""
+    import icml_style as IS
+    return {l: {f: {arm: {v: (dict(e, **{k: IS.slope_points(e[k], l) for k in ("mean", "lower", "upper")})
+                              if isinstance(e, dict) and "mean" in e else e)
+                          for v, e in d.items()}
+                    for arm, d in fd.items()}
+                for f, fd in S[l].items()}
+            for l in S}
+
+
+def f1(x):
+    return f"{x:+.1f}".replace("-", "$-$") if x < 0 else f"{x:+.1f}"
+
+
 def f3(x):
     return f"{x:+.3f}".replace("-", "$-$") if x < 0 else f"{x:+.3f}"
 
 
 def iv(e):
-    return f"{f3(e['mean'])} [{f3(e['lower'])}, {f3(e['upper'])}]"
+    return f"{f1(e['mean'])} [{f1(e['lower'])}, {f1(e['upper'])}]"
 
 
 def excl0(e):
@@ -132,7 +147,7 @@ def slopes_table(S, log):
                     f"(b) {iv(s['b'][v])}".replace("$-$", "-"))
     return ("\\begin{tabular}{@{}l l l l l l@{}}\n  \\toprule\n  Ladder & Family & Datasets & With terminals & "
             "Without terminals (a) & Without $-$ with (b) \\\\\n  \\midrule\n" + "\n".join(rows) +
-            "\n  \\bottomrule\n\\end{tabular}\n")
+            "\n  \\bottomrule" + "\n  \\multicolumn{6}{@{}l}{\\footnotesize Slopes in points per halving of the training pairs (sparsity) and per 10\\% of labels flipped (noise); positive = falls.} \\\\" + "\n\\end{tabular}\n")
 
 
 def lplay_table(S, log):
@@ -146,18 +161,19 @@ def lplay_table(S, log):
             log(f"  {ladder:8s} {fam:9s} large-play  with {iv(s['with'][v])}  without {iv(s['without'][v])}  "
                 f"(b) {iv(s['b'][v])}".replace("$-$", "-"))
     return ("\\begin{tabular}{@{}l l l l l@{}}\n  \\toprule\n  Ladder & Family & With terminals & Without terminals & "
-            "Without $-$ with \\\\\n  \\midrule\n" + "\n".join(rows) + "\n  \\bottomrule\n\\end{tabular}\n")
+            "Without $-$ with \\\\\n  \\midrule\n" + "\n".join(rows) + "\n  \\bottomrule" + "\n  \\multicolumn{5}{@{}l}{\\footnotesize Slopes in points per halving of the training pairs (sparsity) and per 10\\% of labels flipped (noise); positive = falls.} \\\\" + "\n\\end{tabular}\n")
 
 
 def sentences(S):
     out = {}
     pos = {(l, f): excl0(S[l][f]["with"]["pooled"]) and S[l][f]["with"]["pooled"]["mean"] > 0
            for l in LADDERS for f in FAMS}
-    w = "; ".join(f"{l}: " + ", ".join(f"{FAM_TEX[f]} {f3(S[l][f]['with']['pooled']['mean']).replace('$-$', '-')}"
+    w = "; ".join(f"{l}: " + ", ".join(f"{FAM_TEX[f]} {f1(S[l][f]['with']['pooled']['mean']).replace('$-$', '-')}"
                                       f"{'' if pos[(l, f)] else ' (interval includes 0)'}" for f in FAMS)
                   for l in LADDERS)
     out["1"] = ("On the replication's leak-free protocol, the with-terminals arm's pooled degradation slope was " + w +
-                ". A positive slope means the score fell as the data degraded.")
+                " (points per halving on sparsity, per 10% of labels flipped on noise). A positive slope means the score "
+                "fell as the data degraded.")
     neg = [(l, f) for l in LADDERS for f in FAMS if S[l][f]["b"]["large-play"]["mean"] < 0]
     out["3"] = (f"On large-play, removing the terminals lowered the slope (b < 0) for {len(neg)} of "
                 f"{len(LADDERS) * len(FAMS)} family-ladder pairs; large-play is also the one dataset whose "
@@ -177,7 +193,7 @@ def main():
         return selftest()
     snap = json.load(open(a.snapshot))
     res = repl_readings(snap)
-    S = {l: {f: summarize(res[l][f]) for f in FAMS} for l in LADDERS}
+    S = in_points({l: {f: summarize(res[l][f]) for f in FAMS} for l in LADDERS})   # summarize asserts in raw units first
     print("ITEM 1 -- tab_terminals_slopes.tex  (pooled (a) and (b) asserted equal to the registered reading)")
     t1 = slopes_table(S, print)
     print("\nITEM 3 -- tab_terminals_lplay.tex")
@@ -214,7 +230,12 @@ def selftest():
             assert s[arm][v]["lower"] <= s[arm][v]["mean"] <= s[arm][v]["upper"]
     assert not s["with"]["large-diverse"]["usable"] and s["with"]["large-play"]["usable"]
     assert "(excluded)" in slopes_table({l: {f: s for f in FAMS} for l in LADDERS}, lambda x: None)
-    assert f3(-0.0123) == "$-$0.012" and f3(0.5) == "+0.500"
+    assert f3(-0.0123) == "$-$0.012" and f3(0.5) == "+0.500" and f1(-2.24) == "$-$2.2"
+    P = in_points({"sparsity": {"MR": s}, "noise": {"MR": s}})
+    e = s["with"]["large-play"]
+    assert abs(P["sparsity"]["MR"]["with"]["large-play"]["mean"] - 100 * e["mean"]) < 1e-9
+    assert abs(P["noise"]["MR"]["with"]["large-play"]["lower"] - 10 * e["lower"]) < 1e-9
+    assert P["noise"]["MR"]["with"]["large-play"]["usable"] is True
     print("selftest OK")
     return 0
 
