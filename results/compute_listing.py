@@ -48,8 +48,21 @@ LABEL = {"original": "Original study: ladders and anchors", "original_controls":
 N_2X2 = 3520
 
 
+def _norm(x):
+    """Numbers as floats (W&B stores 0 where a sweep file has 0.0), recursively."""
+    if isinstance(x, bool):
+        return x
+    if isinstance(x, (int, float)):
+        return float(x)
+    if isinstance(x, dict):
+        return {k: _norm(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_norm(v) for v in x]
+    return x
+
+
 def canon(x):
-    return json.dumps(x, sort_keys=True, default=str)
+    return json.dumps(_norm(x), sort_keys=True, default=str)
 
 
 def local_files():
@@ -96,7 +109,7 @@ def ts(x):
 def gpu_shares(intervals, gpus=GPUS):
     """intervals: [(start, end)].  Each one's share of min(N(t), gpus) dt, N(t) the number alive at t (sweep line)."""
     ev = sorted([(s, 1, i) for i, (s, e) in enumerate(intervals)] + [(e, -1, i) for i, (s, e) in enumerate(intervals)],
-                key=lambda t: (t[0], t[1]))
+                key=lambda t: (t[0], -t[1]))
     share = [0.0] * len(intervals)
     alive, last = set(), None
     acc = 0.0                       # cumulative per-run share since the start
@@ -213,6 +226,7 @@ def selftest():
     files = {canon(("p", {"a": {"value": 1}})): ("ctrl_sweeps/x.yaml", "original_controls")}
     assert file_sweep({"program": "p", "parameters": {"a": {"value": 1}}}, files) == ("original_controls", "ctrl_sweeps/x.yaml")
     assert file_sweep({"program": "p", "parameters": {"seed": {"value": 0}}}, files)[0] == "selection_seed0"
+    assert canon({"a": 0}) == canon({"a": 0.0}) and canon({"a": True}) != canon({"a": 1.0})
     assert abs(ts("2026-01-01T00:00:10Z") - ts("2026-01-01T00:00:00Z") - 10) < 1e-9
     print("selftest OK")
     return 0
