@@ -152,8 +152,8 @@ def extract():
     return 0
 
 
-def report():
-    snap = json.load(open(SNAP))
+def aggregate(snap):
+    """({(project or "IQL", category): {"all", "finished", "h", "gpu_h", "h_fin"}}, sweep_cat, intervals) -- pure."""
     files = local_files()
     sweep_cat = {}
     for sid, s in snap["sweeps"].items():
@@ -176,6 +176,18 @@ def report():
         if r["state"] == "finished":
             a["finished"] += 1
             a["h_fin"] += (e - s) / 3600
+    return agg, sweep_cat, iv
+
+
+def project_2x2(agg):
+    """(run-h, GPU-h est) of the 2x2 at all N_2X2 runs: its finished runs' mean run-h, its listed runs' mean GPU-h."""
+    x = agg[("IQL", "2x2")]
+    return N_2X2 * x["h_fin"] / x["finished"], N_2X2 * x["gpu_h"] / x["all"]
+
+
+def report():
+    snap = json.load(open(SNAP))
+    agg, sweep_cat, iv = aggregate(snap)
     print(f"snapshot {snap['meta']['extracted_utc']}: {len(snap['runs'])} runs, {len(snap['sweeps'])} sweeps")
     print(f"{'':48s} {'finished':>8s} {'all':>7s} {'run-h':>9s} {'GPU-h est':>10s}")
     tot = collections.Counter()
