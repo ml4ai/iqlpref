@@ -145,6 +145,12 @@ def cmd_extract(a):
     sys.argv = _argv
     api = wandb.Api(timeout=120)
     repl, n1 = RP.collect(api, P, Y)
+    exp = RP.expected_cells(P, Y)
+    found, miss = RP.missing_cells(repl, exp)
+    if miss:                                  # §14.264: never write a snapshot short of a replication cell
+        print(f"REFUSED: {found} of {len(exp)} replication cells found; missing: {', '.join(miss)}. "
+              f"The snapshot is NOT written; rerun extract.", file=sys.stderr)
+        return 1
     two, n2 = collect_2x2(api, P)
     snap = {"meta": {"what": "§14.228 item 2's 2x2: the replication's cells and leak2x2_sweeps' (L10 per unit)",
                      "extracted_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),

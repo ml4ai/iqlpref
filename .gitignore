@@ -151,3 +151,8 @@ wandb
 
 # Box-written outputs copied over by hand (models, measurements); never tracked (handoff 14.21, 14.42).
 exp/
+
+# iql_sweeps cache of every IQL sweep id listed (phase2_sweeps.KNOWN_SWEEPS, handoff 14.264)
+results/known_sweeps.json
+results/known_sweeps.json.*.tmp
+results/.curve_cache/

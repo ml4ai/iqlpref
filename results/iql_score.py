@@ -51,7 +51,9 @@ Usage
 """
 
 import argparse
+import json
 import math
+import os
 import sys
 
 import numpy as np
@@ -86,15 +88,65 @@ def score_curve(scores, n=LAST_N, statistic="last_n_mean",
     raise ValueError(f"statistic must be one of {STATISTICS}, got {statistic!r}")
 
 
+# A finished run's history never changes, so its curve is cached on disk (handoff §14.264): every readout of
+# every sweep check re-read thousands of finished runs' histories.  The key is the run's path, its state and its
+# history length; a run that is not finished, or whose length is unknown, is never cached.  Held arms (§14.1:
+# BNN rewards, the ensemble's CVaR) are never written to disk.  IQL_CURVE_CACHE=0 disables the cache;
+# IQL_CURVE_CACHE_VERIFY=1 fetches anyway and asserts the cached curve equals the live one.
+CURVE_CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".curve_cache")
+
+
+def _cacheable(run):
+    if os.environ.get("IQL_CURVE_CACHE", "1") == "0" or getattr(run, "state", None) != "finished":
+        return None
+    n = (getattr(run, "_attrs", None) or {}).get("historyLineCount")
+    if not isinstance(n, int) or n <= 0:
+        return None
+    cfg = run.config or {}
+    if cfg.get("bnn_reward_model") or (cfg.get("mr_ensemble") and cfg.get("mr_alpha", 0.95) != 0):
+        return None
+    path = "/".join(str(x) for x in getattr(run, "path", []) or [])
+    if path.count("/") != 2:
+        return None
+    return path, n
+
+
+def _cache_file(path, metric):
+    return os.path.join(CURVE_CACHE, path.replace("/", "__") + f"__{metric}.json")
+
+
 def run_curve(run, metric=METRIC, samples=100000):
     """(steps, scores) for one wandb run, sorted by step.
 
     Uses the sampled-history endpoint with a sample budget far above the number of
-    evaluation rows, so every evaluation point is returned.
+    evaluation rows, so every evaluation point is returned.  Finished runs come from
+    the disk cache when it holds them (see CURVE_CACHE).
     """
+    key = _cacheable(run)
+    f = _cache_file(key[0], metric) if key else None
+    verify = os.environ.get("IQL_CURVE_CACHE_VERIFY") == "1"
+    cached = None
+    if f and os.path.exists(f):
+        try:
+            d = json.load(open(f))
+            if d.get("history_lines") == key[1] and d.get("state") == "finished":
+                cached = (d["steps"], d["scores"])
+        except (OSError, ValueError, KeyError):
+            cached = None
+        if cached is not None and not verify:
+            return cached
     rows = run.history(keys=[metric], samples=samples, pandas=False)
     rows = sorted((r for r in rows if r.get(metric) is not None), key=lambda r: r["_step"])
-    return [r["_step"] for r in rows], [r[metric] for r in rows]
+    out = ([r["_step"] for r in rows], [r[metric] for r in rows])
+    if cached is not None:
+        assert [list(cached[0]), list(cached[1])] == [list(out[0]), list(out[1])], f"curve cache differs: {key[0]}"
+    if f and cached is None:
+        os.makedirs(CURVE_CACHE, exist_ok=True)
+        tmp = f"{f}.{os.getpid()}.tmp"
+        json.dump({"path": key[0], "state": "finished", "history_lines": key[1], "metric": metric,
+                   "steps": out[0], "scores": out[1]}, open(tmp, "w"))
+        os.replace(tmp, f)
+    return out
 
 
 def score_run(run, n=LAST_N, statistic="last_n_mean", metric=METRIC, require_complete=True):
@@ -166,6 +218,50 @@ def _selftest():
             raise AssertionError("should have raised")
         except ValueError:
             pass
+    # ---- the curve cache (§14.264) ----
+    import tempfile
+
+    class _Run:
+        calls = 0
+
+        def __init__(self, state="finished", n=3, cfg=None, path=("e", "p", "r1"), rows=None):
+            self.state, self.config, self.path = state, cfg or {}, list(path)
+            self._attrs = {"historyLineCount": n}
+            self.rows = rows or [{"_step": 2, METRIC: 0.5}, {"_step": 1, METRIC: 0.25}, {"_step": 3}]
+
+        def history(self, **k):
+            _Run.calls += 1
+            return list(self.rows)
+    global CURVE_CACHE
+    keep, keep_env = CURVE_CACHE, dict(os.environ)
+    with tempfile.TemporaryDirectory() as d:
+        CURVE_CACHE = d
+        os.environ.pop("IQL_CURVE_CACHE", None)
+        os.environ.pop("IQL_CURVE_CACHE_VERIFY", None)
+        try:
+            assert run_curve(_Run()) == ([1, 2], [0.25, 0.5]) and _Run.calls == 1
+            assert run_curve(_Run()) == ([1, 2], [0.25, 0.5]) and _Run.calls == 1          # from the cache
+            assert run_curve(_Run(n=4)) == ([1, 2], [0.25, 0.5]) and _Run.calls == 2       # longer history: refetched
+            run_curve(_Run(state="running", path=("e", "p", "r2")))
+            run_curve(_Run(cfg={"bnn_reward_model": True}, path=("e", "p", "r3")))
+            run_curve(_Run(cfg={"mr_ensemble": True, "mr_alpha": 0.95}, path=("e", "p", "r4")))
+            run_curve(_Run(cfg={"mr_ensemble": True, "mr_alpha": 0.0}, path=("e", "p", "r5")))
+            assert sorted(os.listdir(d)) == ["e__p__r1__mean_score.json", "e__p__r5__mean_score.json"], os.listdir(d)
+            os.environ["IQL_CURVE_CACHE_VERIFY"] = "1"
+            run_curve(_Run(n=4))                                                          # equal: passes
+            try:
+                run_curve(_Run(n=4, rows=[{"_step": 1, METRIC: 0.9}]))
+                raise AssertionError("verify should have caught a differing curve")
+            except AssertionError as e:
+                assert "curve cache differs" in str(e), e
+            os.environ["IQL_CURVE_CACHE"] = "0"
+            c0 = _Run.calls
+            run_curve(_Run(n=4))
+            assert _Run.calls == c0 + 1
+        finally:
+            CURVE_CACHE = keep
+            os.environ.clear()
+            os.environ.update(keep_env)
     print("iql_score self-test: PASS")
 
 

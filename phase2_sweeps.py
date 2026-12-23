@@ -48,6 +48,7 @@ Subcommands (run from the repo root):
     python phase2_sweeps.py register [--write]          # put every COMPLETE
                                                         # evaluation sweep into
                                                         # results/results_table.ipynb
+    phase2_sweeps.py listing, with IQL_SWEEP_LISTING set: a sweep check's shared listing (§14.264)
     python phase2_sweeps.py --selftest
 Dry-run by default; --write applies.  `eval` writes only the files whose winner
 is known, so families can move to evaluation as their stage 4 finishes.
@@ -203,21 +204,121 @@ def superseded(path=None):
     return json.load(open(path)) if os.path.exists(path) else {}
 
 
-def iql_sweeps(api, skip=None, passes=2):
+KNOWN_SWEEPS = os.path.join("results", "known_sweeps.json")   # every IQL sweep id ever listed (untracked cache, §14.264)
+
+
+def _load_known(path):
+    try:
+        return json.load(open(path))
+    except (OSError, ValueError):
+        return {}
+
+
+def _remember(path, ids):
+    """Merge `ids` into the known-sweeps file (atomic; concurrent readouts each merge their own listing)."""
+    import datetime
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+    cur = _load_known(path)
+    new = {i: now for i in ids if i not in cur}
+    if not new:
+        return
+    cur.update(new)
+    tmp = f"{path}.{os.getpid()}.tmp"
+    json.dump(cur, open(tmp, "w"), indent=0, sort_keys=True)
+    os.replace(tmp, path)
+
+
+def _real_api(api):
+    try:
+        import wandb
+    except ImportError:
+        return False
+    return isinstance(api, wandb.Api)
+
+
+LISTING_ENV = "IQL_SWEEP_LISTING"   # a sweep check's shared listing (§14.264): set by the check, built by `listing`
+
+
+class _ListedSweep:
+    """A sweep from a check's shared listing.  id and config (which never change) come from the file;
+    anything else -- runs, state, url -- from the live sweep, fetched by id on first use."""
+
+    def __init__(self, api, sid, config):
+        self.__dict__.update(id=sid, config=config, _api=api, _live=None)
+
+    def __getattr__(self, k):
+        if k.startswith("__"):
+            raise AttributeError(k)
+        if self.__dict__["_live"] is None:
+            self.__dict__["_live"] = self._api.sweep(f"{ENTITY}/{IQL_PROJECT}/{self.id}")
+        return getattr(self.__dict__["_live"], k)
+
+
+def cmd_listing(path=None):
+    """Write the shared listing a sweep check's tools read (§14.264): every IQL sweep's id and config, from
+    the live listing (its passes and the backfill by id), superseded sweeps included (each reader skips them)."""
+    import datetime
+    import wandb
+    path = path or os.environ.get(LISTING_ENV)
+    if not path:
+        raise SystemExit(f"listing needs a path: set {LISTING_ENV}")
+    api = wandb.Api(timeout=120)
+    made = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+    sweeps = [{"id": sw.id, "config": dict(sw.config)} for sw in iql_sweeps(api, skip=(), shared=False)]
+    tmp = f"{path}.{os.getpid()}.tmp"
+    json.dump({"made_utc": made, "sweeps": sweeps}, open(tmp, "w"))
+    os.replace(tmp, path)
+    print(f"listing: {len(sweeps)} sweeps -> {path} ({made})")
+    return 0
+
+
+def iql_sweeps(api, skip=None, passes=2, known=None, shared=True):
     """The IQL project's sweeps, each ONCE.  wandb pages the listing, and a sweep created
     while it is being read shifts the pages, so one sweep can come back twice (seen
     2026-10-26: g68x036g, as NMR's A2 sweep started) and be taken for a second sweep of
     its own cell -- or be SKIPPED, pushed past a page boundary (seen 2026-12-19: h7h91p6h and
     q4y37y5t, two replication cells, while step 1 and the 2x2 created sweeps; §14.233).  So the
     listing is read `passes` times and each later pass yields only the sweeps the earlier ones
-    missed.  Superseded sweeps (SUPERSEDED, §14.73) are not returned at all."""
+    missed.  Superseded sweeps (SUPERSEDED, §14.73) are not returned at all.
+
+    In a sweep check, IQL_SWEEP_LISTING names one shared listing built at the check's start
+    (the `listing` command), and every tool reads it instead of listing twice itself;
+    runs and everything but id and config stay live (§14.264).
+
+    Two passes are not always enough (2026-12-22: bptkboa9 skipped by two tools' double
+    listings, §14.263).  So every id ever listed is kept in KNOWN_SWEEPS, and a known id that
+    no pass returned is fetched directly by id and yielded like a listed sweep (§14.264): once
+    seen, a sweep cannot be skipped.  `known`: the file (None: KNOWN_SWEEPS), or False to
+    disable (self-tests)."""
     skip = set(superseded()) if skip is None else set(skip)
+    lp = os.environ.get(LISTING_ENV) if shared else None
+    if lp and (_real_api(api) or known not in (None, False)):
+        if os.path.exists(lp):
+            for x in json.load(open(lp))["sweeps"]:
+                if x["id"] not in skip:
+                    yield _ListedSweep(api, x["id"], x["config"])
+            return
+        print(f"iql_sweeps: {LISTING_ENV}={lp} does not exist -- listing live", file=sys.stderr)
     seen = set()
     for _ in range(passes):
         for sw in api.project(IQL_PROJECT, entity=ENTITY).sweeps():
-            if sw.id not in seen and sw.id not in skip:
+            if sw.id not in seen:
                 seen.add(sw.id)
-                yield sw
+                if sw.id not in skip:
+                    yield sw
+    if known is False or (known is None and not _real_api(api)):
+        return                       # a fake api (another tool's self-test) never touches the real file
+    path = os.path.join(ROOT, KNOWN_SWEEPS) if known is None else known
+    for i in sorted(set(_load_known(path)) - seen - skip):
+        try:
+            sw = api.sweep(f"{ENTITY}/{IQL_PROJECT}/{i}")
+        except Exception as e:                                   # noqa: BLE001
+            print(f"iql_sweeps: known sweep {i} not fetchable ({type(e).__name__}) -- skipped", file=sys.stderr)
+            continue
+        print(f"iql_sweeps: {i} missed by the listing ({passes} passes), fetched by id", file=sys.stderr)
+        seen.add(i)
+        yield sw
+    _remember(path, seen)
 
 
 GENERATED_MARK = "# GENERATED by phase2_sweeps.py"
@@ -1808,7 +1909,7 @@ def selftest():
 
         def sweeps(self):
             return [_Sw("a"), _Sw("b"), _Sw("b"), _Sw("c")]
-    assert [s.id for s in iql_sweeps(_Api())] == ["a", "b", "c"]
+    assert [s.id for s in iql_sweeps(_Api(), known=False)] == ["a", "b", "c"]
     # ---- the no-terminals registry ----
     ntsp = noterm_spec(sp)
     assert len(ntsp) == 28 and all(f["drop_terminals"] is True for f in ntsp.values())
@@ -2028,8 +2129,52 @@ def selftest():
 
         def sweeps(self):
             return [_Sw("a"), _Sw("old"), _Sw("b"), _Sw("a")]
-    assert [s.id for s in iql_sweeps(_Api(), skip={"old"})] == ["a", "b"]
-    assert [s.id for s in iql_sweeps(_Api(), skip=())] == ["a", "old", "b"]
+    assert [s.id for s in iql_sweeps(_Api(), skip={"old"}, known=False)] == ["a", "b"]
+    assert [s.id for s in iql_sweeps(_Api(), skip=(), known=False)] == ["a", "old", "b"]
+    # ---- a known sweep the listing skips is fetched by id (§14.264) ----
+    import tempfile
+
+    class _Api2(_Api):
+        fetched = []
+
+        def sweeps(self):
+            return [_Sw("a"), _Sw("b")]
+
+        def sweep(self, path):
+            if path.endswith("/gone"):
+                raise ValueError("not found")
+            self.fetched.append(path)
+            return _Sw(path.rsplit("/", 1)[1])
+    with tempfile.TemporaryDirectory() as d:
+        kp = os.path.join(d, "known.json")
+        json.dump({"a": "t", "c": "t", "old": "t", "gone": "t"}, open(kp, "w"))
+        got = [s.id for s in iql_sweeps(_Api2(), skip={"old"}, known=kp)]
+        assert got == ["a", "b", "c"], got
+        assert _Api2.fetched == [f"{ENTITY}/{IQL_PROJECT}/c"], _Api2.fetched
+        assert set(json.load(open(kp))) == {"a", "b", "c", "old", "gone"}
+        _remember(os.path.join(d, "new.json"), {"x"})
+        assert not _real_api(_Api2())
+        # ---- a check's shared listing (§14.264): id and config from the file, the rest live by id ----
+        lp = os.path.join(d, "listing.json")
+        json.dump({"made_utc": "t", "sweeps": [{"id": "a", "config": {"k": 1}}, {"id": "old", "config": {}},
+                                               {"id": "c", "config": {"k": 3}}]}, open(lp, "w"))
+        keep = os.environ.get(LISTING_ENV)
+        os.environ[LISTING_ENV] = lp
+        try:
+            _Api2.fetched = []
+            got = list(iql_sweeps(_Api2(), skip={"old"}, known=kp))
+            assert [g.id for g in got] == ["a", "c"] and got[1].config == {"k": 3} and _Api2.fetched == []
+            assert got[0].__class__ is _ListedSweep
+            _Sw.runs = ["r"]
+            assert got[1].runs == ["r"] and _Api2.fetched == [f"{ENTITY}/{IQL_PROJECT}/c"]
+            assert [g.id for g in iql_sweeps(_Api2(), skip={"old"}, known=kp, shared=False)] == ["a", "b", "c"]
+            assert [g.id for g in iql_sweeps(_Api(), skip={"old"})] == ["a", "b"]   # a fake api, default file: live
+        finally:
+            if keep is None:
+                os.environ.pop(LISTING_ENV, None)
+            else:
+                os.environ[LISTING_ENV] = keep
+        assert set(json.load(open(os.path.join(d, "new.json")))) == {"x"}
     sup = superseded()
     assert all(set(v) >= {"file", "reason"} for v in sup.values()), "superseded entries need file and reason"
     print("selftest OK")
@@ -2040,7 +2185,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", nargs="?",
-                    choices=("check", "stage4", "eval", "winners", "register", "exp", "control"))
+                    choices=("check", "stage4", "eval", "winners", "register", "exp", "control", "listing"))
     ap.add_argument("--trivial", action="store_true",
                     help="control: write the trivial-reward controls (§14.2 item 2)")
     ap.add_argument("--poslog", action="store_true",
@@ -2081,6 +2226,8 @@ def main():
     if a.selftest:
         return selftest()
     sp = spec()
+    if a.cmd == "listing":
+        return cmd_listing()
     if a.cmd == "check":
         return cmd_check(sp)
     if a.cmd == "stage4":

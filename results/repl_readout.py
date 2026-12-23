@@ -78,6 +78,17 @@ def build_cell(sw, name, entry, index, runs):
     return cell
 
 
+def expected_cells(P, Y):
+    """The replication cells `collect` should find: every cell of the spec whose family is shown (§14.264)."""
+    return [n for n, c in Y.cell_spec(P.spec(), P._conditions()).items()
+            if not (c["fam"] in Y.METHOD and not hold.shown(Y.METHOD[c["fam"]]))]
+
+
+def missing_cells(cells, expected):
+    """(found, [expected names not in cells])."""
+    return sum(1 for n in expected if n in cells), [n for n in expected if n not in cells]
+
+
 def collect(api, P, Y):
     """({cell name: cell}, notes) for every replication cell sweep at its expected index."""
     import iql_score
@@ -182,10 +193,18 @@ def cmd_status(P, Y):
         st = ", ".join(f"{s.id} {s.state} " + str(dict(collections.Counter(r.state for r in s.runs))) for s in sws)
         print(f"  {name:48s} {st or 'no sweep'}" + (f"   winner {gwin[name]}" if name in gwin else ""))
     cells, notes = collect(api, P, Y)
+    exp = expected_cells(P, Y)
+    found, miss = missing_cells(cells, exp)
+    print(f"\nREPLICATION CELLS FOUND: {found} of {len(exp)}" + ("" if not miss else
+          "   <-- MISSING (not in the listing, or at an unexpected index): " + ", ".join(miss)))
     for prot in Y.PROTOCOLS:
         print(f"\n{'STANDARD: own mean ± sd when complete' if prot == 'std' else 'CANDIDATE: states only'}")
         for name, c in Y.cell_spec(sp, E).items():
-            if c["prot"] != prot or name not in cells:
+            if c["prot"] != prot:
+                continue
+            if name not in cells:
+                if name in exp:
+                    print(f"  {name:56s} NOT FOUND")
                 continue
             cell = cells[name]
             why = R.cell_ready(cell)
@@ -202,6 +221,7 @@ def cmd_status(P, Y):
 
 def selftest():
     import replication as Y
+    assert missing_cells({"a": 1, "c": 1}, ["a", "b", "c"]) == (2, ["b"])
     entry = {"fam": "mr", "fixed": {"config_path": "c", "reward_model_root": "/m/antmaze_x_mr_eval",
                                     "query_length": 1, "return_range_split": "length", "drop_terminals": True}}
     cfg = lambda s: dict(entry["fixed"], seed=s, normalize_reward=5, reward_model_path=f"/m/antmaze_x_mr_eval_{s}",
