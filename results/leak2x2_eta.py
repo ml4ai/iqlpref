@@ -176,23 +176,47 @@ def sweep_states(api, dirs):
     return out
 
 
+def sweep_seed_cfgs(api):
+    """{sweep id: flat parameters} for the sweeps whose seeds are all 101-110 (the replication and the 2x2), from
+    iql_sweeps -- in a check, the shared listing (§14.264), so no extra W&B read."""
+    _argv, sys.argv = sys.argv, [sys.argv[0]]
+    import phase2_sweeps as P
+    sys.argv = _argv
+    out = {}
+    for sw in P.iql_sweeps(api):
+        flat = P.flat(sw.config.get("parameters") or {})
+        seeds = flat.get("seed")
+        seeds = seeds if isinstance(seeds, list) else [seeds]
+        if seeds and all(isinstance(x, int) and 101 <= x <= 110 for x in seeds):
+            out[sw.id] = flat
+    return out
+
+
+def group_durations(recs, cfgs):
+    """{(maze, kind): [hours]} from [(sweep, state, created, heartbeat)]: every sweep of `cfgs` with exactly 10 runs,
+    all finished, from its first run's start to its last run's end.  Pure."""
+    by = {}
+    for sw, state, cr, hb in recs:
+        if sw in cfgs:
+            by.setdefault(sw, []).append((state, cr, hb))
+    out = {}
+    for sw, rs in by.items():
+        if len(rs) == 10 and all(x[0] == "finished" for x in rs):
+            hours = (max(x[2] for x in rs) - min(x[1] for x in rs)).total_seconds() / 3600
+            out.setdefault(kind_of_cfg(cfgs[sw]), []).append(hours)
+    return out
+
+
 def cell_durations(api, since="2026-12-01T00:00:00"):
     """{(maze, kind): [hours]} for every finished 10-seed IQL cell with seeds 101-110 since `since`
-    (the replication and the 2x2), from ONE run listing grouped by sweep."""
-    by = {}
-    for r in api.runs(f"{ENTITY}/IQL-pref", filters={"createdAt": {"$gt": since}}, per_page=1000):
-        cfg = r.config or {}
-        s = cfg.get("seed")
-        sw = getattr(r, "sweep_name", None)
-        if not sw or not isinstance(s, int) or not 101 <= s <= 110:
-            continue
-        by.setdefault(sw, []).append((r.state, t(r.created_at), t(getattr(r, "heartbeat_at", None)), cfg))
-    out = {}
-    for sw, recs in by.items():
-        if len(recs) == 10 and all(x[0] == "finished" for x in recs):
-            hours = (max(x[2] for x in recs) - min(x[1] for x in recs)).total_seconds() / 3600
-            out.setdefault(kind_of_cfg(recs[0][3]), []).append(hours)
-    return out
+    (the replication and the 2x2).  A LIGHT run listing (id, sweep, state, times; no config or summary): the seeds
+    and the kind come from each sweep's own parameters (§14.266)."""
+    cfgs = sweep_seed_cfgs(api)
+    recs = []
+    for r in api.runs(f"{ENTITY}/IQL-pref", filters={"createdAt": {"$gt": since}}, per_page=1000, lazy=True):
+        a = r._attrs
+        recs.append((a.get("sweepName"), a.get("state"), t(a.get("createdAt")), t(a.get("heartbeatAt"))))
+    return group_durations(recs, cfgs)
 
 
 def clite_eta(api, now):
@@ -224,7 +248,8 @@ def training_hours(api):
     out = {}
     for fam, proj in (("mr", "MR-training"), ("pt", "PT-training"), ("nmr", "NMR-training")):
         hrs = []
-        for r in api.runs(f"{ENTITY}/{proj}", filters={"state": "finished"}, per_page=500):
+        for r in api.runs(f"{ENTITY}/{proj}", per_page=500,          # the seeds filtered on the server (§14.266)
+                          filters={"state": "finished", "config.seed": {"$gte": 101, "$lte": 110}}):
             s = (r.config or {}).get("seed")
             rt = (r.summary or {}).get("_runtime")
             if isinstance(s, int) and 101 <= s <= 110 and rt:
@@ -313,6 +338,12 @@ def main():
 
 def selftest():
     now = dt.datetime(2027, 1, 1, tzinfo=dt.timezone.utc)
+    # ---- the light cell durations (§14.266) ----
+    h = lambda x: now + dt.timedelta(hours=x)
+    cfgs = {"A": {"config_path": "c/large_play_v2.yaml", "reward_model_root": "m"}, "B": {"config_path": "c/medium.yaml"}}
+    recs = [("A", "finished", h(0), h(12 + i * 0.1)) for i in range(10)] + \
+           [("B", "finished", h(1), h(2))] * 9 + [("B", "running", h(1), h(2))] + [("Z", "finished", h(0), h(1))] * 10
+    assert group_durations(recs, cfgs) == {("large", "learned"): [12.9]}, group_durations(recs, cfgs)
     assert kind_of_file("idx7_std_r16_antmaze_large_play_ens_mean") == ("large", "ens")
     assert kind_of_file("idx0_cand_motion_antmaze_medium_play") == ("medium", "none")
     assert kind_of_file("idx7_cand_n03_antmaze_medium_diverse_pt") == ("medium", "learned")
