@@ -74,7 +74,7 @@ def kind_of_cfg(cfg):
     return maze, "none"
 
 
-def wave_remaining(runs, waves, now):
+def wave_remaining(runs, waves, now, agents=AGENTS):
     """Hours left in a running sweep from its runs' progress: runs = [(state, created, step)]."""
     fin = sum(1 for s, _, _ in runs if s == "finished")
     act = [(c, st) for s, c, st in runs if s == "running" and st]
@@ -86,9 +86,19 @@ def wave_remaining(runs, waves, now):
     if run_h is None:
         return None
     left_now = run_h * (1 - statistics.median(fr))
-    done_waves = fin // AGENTS
+    done_waves = fin // agents
     later = max(0, waves - done_waves - 1)
     return left_now + later * run_h, run_h
+
+
+def repair_lanes(root=ROOT):
+    """{lane: [items]} for the 2x2's one-agent repair queues, queues/leak2x2_XR*.txt (handoff §14.270).  Their cells
+    were lost on their original lanes (superseded, §14.73) and are re-run whole by ONE agent, seed after seed."""
+    out = {}
+    for q in sorted(glob.glob(os.path.join(root, "queues", "leak2x2_XR*.txt"))):
+        L = os.path.basename(q)[:-4].split("_")[-1]
+        out[L] = [x.strip().split(":", 1)[1].split("@")[0] for x in open(q) if x.strip() and not x.startswith("#")]
+    return out
 
 
 def lane_plan(items, status, dur_of, now):
@@ -280,13 +290,13 @@ def main():
         k = kind_of_file(name)
         return med.get(k) or med.get((k[0], "learned")) or statistics.median(list(med.values()))
 
-    def status_of(d, waves):
+    def status_of(d, waves, agents=AGENTS):
         out = {}
         for f, (s, info) in st[d].items():
             if s == "done":
                 out[f] = ("done", info)
             else:
-                w = wave_remaining(info, waves, now)
+                w = wave_remaining(info, waves, now, agents)
                 out[f] = ("running", w[0] if w else None)
         for f, v in list(out.items()):
             if v[0] == "running" and v[1] is None:
@@ -294,9 +304,13 @@ def main():
         return out
     xs = status_of("leak2x2_sweeps", 2)
     fs = status_of("addsel_sweeps", 1)
+    rl = repair_lanes()
+    moved = {i for its in rl.values() for i in its}            # re-run on a repair lane, not on their own lane
+    rs = status_of("leak2x2_sweeps", 10, agents=1)
     x_lanes = {}
     for L in LK.LANES:
         items = [x.strip().split(":", 1)[1] for x in open(os.path.join(ROOT, "queues", f"leak2x2_{L}.txt")) if x.strip() and not x.startswith("#")]
+        items = [i for i in items if i not in moved]
         started = any(i in xs for i in items) or os.path.exists(os.path.join(ROOT, f"stage4_queue_{L}.log"))
         x_lanes[L] = (items, xs, started, dur_of)
     f_ends = {}
@@ -324,6 +338,14 @@ def main():
     for L in LK.LANES:
         u, e = res.get(L, (None, None))
         print(f"  {L}: (a) {fmt(u)}   (b) {fmt(e)}" + ("" if x_lanes[L][2] else "   [not started: waits for a freed lane]"))
+    r_ends = {}
+    for L, items in rl.items():
+        p = lane_plan(items, {i: rs[i] for i in items if i in rs}, lambda it: dur_of(it) * 5, now)
+        r_ends[L] = p[-1][2] if p else None
+        u = [e for it, _, e in p if not it.split("antmaze_")[-1].startswith("large_diverse")]
+        res_r = (max(u) if u else None, r_ends[L])
+        print(f"  {L} (repair, one agent): {', '.join(items)}   ends {fmt(res_r[1])}")
+        res[L] = res_r
     early = max(u for u, _ in res.values() if u) if res else None
     print(f"\nTHE EARLY (THREE-DATASET) READING: possible from {fmt(early)}")
     if pc_out:
@@ -338,6 +360,16 @@ def main():
 
 def selftest():
     now = dt.datetime(2027, 1, 1, tzinfo=dt.timezone.utc)
+    # ---- repair lanes (§14.270): read from queues/leak2x2_XR*.txt; one agent means ten waves ----
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "queues"))
+        open(os.path.join(d, "queues", "leak2x2_XR.txt"), "w").write("# c\nleak2x2:cell_a\n\nleak2x2:cell_b@x\n")
+        open(os.path.join(d, "queues", "leak2x2_XA.txt"), "w").write("leak2x2:cell_c\n")
+        assert repair_lanes(d) == {"XR": ["cell_a", "cell_b"]}, repair_lanes(d)
+    one = [("finished", now - dt.timedelta(hours=20), STEPS)] * 3 + [("running", now - dt.timedelta(hours=3), STEPS // 2)]
+    left1, run1 = wave_remaining(one, 10, now, agents=1)
+    assert abs(run1 - 6.0) < 1e-9 and abs(left1 - (3 + 6 * 6)) < 1e-9, (left1, run1)   # 3 done, 1 half-way, 6 waves after
     # ---- the light cell durations (§14.266) ----
     h = lambda x: now + dt.timedelta(hours=x)
     cfgs = {"A": {"config_path": "c/large_play_v2.yaml", "reward_model_root": "m"}, "B": {"config_path": "c/medium.yaml"}}
