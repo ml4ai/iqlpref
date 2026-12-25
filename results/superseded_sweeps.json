@@ -103,5 +103,10 @@
   "file": "leak2x2_sweeps/idx7_cand_r64_antmaze_large_play_mr",
   "reason": "seed 103 (fg18b85u) crashed at step 609,500 (heartbeat stopped 2026-12-24 13:41:16 UTC) mid-evaluation, no traceback in its output.log or agent log (GPU 3); author confirmed no process remains; GPU ECC clean; sweep still running wave 2 when superseded; re-run whole (§14.73; handoff §14.268-§14.269)",
   "date": "2026-12-24"
+ },
+ "17y9a97o": {
+  "file": "leak2x2_sweeps/idx7_std_r128_antmaze_medium_diverse_ens_mean",
+  "reason": "seeds 108 (7cgzy6qm) and 109 (tujqnwwo) crashed at their start (heartbeat = created, no step), 2026-12-24 20:17:25 and 20:20:41 UTC; their agents died with them (seed 110 waited unassigned until 20:42); sweep FINISHED, lane XH moved on; re-run whole (§14.73; handoff §14.272)",
+  "date": "2026-12-25"
  }
 }

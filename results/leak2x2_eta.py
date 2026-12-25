@@ -92,10 +92,13 @@ def wave_remaining(runs, waves, now, agents=AGENTS):
 
 
 def repair_lanes(root=ROOT):
-    """{lane: [items]} for the 2x2's one-agent repair queues, queues/leak2x2_XR*.txt (handoff §14.270).  Their cells
-    were lost on their original lanes (superseded, §14.73) and are re-run whole by ONE agent, seed after seed."""
+    """{lane: [items]} for the 2x2's one-agent repair queues: any queues/leak2x2_X?.txt whose header says "repair lane"
+    (XR, XS, ...; handoff §14.270, §14.272).  Their cells were lost on their original lanes (superseded, §14.73) and
+    are re-run whole by ONE agent, seed after seed."""
     out = {}
-    for q in sorted(glob.glob(os.path.join(root, "queues", "leak2x2_XR*.txt"))):
+    for q in sorted(glob.glob(os.path.join(root, "queues", "leak2x2_X?.txt"))):
+        if not any(l.startswith("#") and "repair lane" in l for l in open(q)):
+            continue
         L = os.path.basename(q)[:-4].split("_")[-1]
         out[L] = [x.strip().split(":", 1)[1].split("@")[0] for x in open(q) if x.strip() and not x.startswith("#")]
     return out
@@ -364,9 +367,10 @@ def selftest():
     import tempfile
     with tempfile.TemporaryDirectory() as d:
         os.makedirs(os.path.join(d, "queues"))
-        open(os.path.join(d, "queues", "leak2x2_XR.txt"), "w").write("# c\nleak2x2:cell_a\n\nleak2x2:cell_b@x\n")
-        open(os.path.join(d, "queues", "leak2x2_XA.txt"), "w").write("leak2x2:cell_c\n")
-        assert repair_lanes(d) == {"XR": ["cell_a", "cell_b"]}, repair_lanes(d)
+        open(os.path.join(d, "queues", "leak2x2_XR.txt"), "w").write("# a repair lane\nleak2x2:cell_a\n\nleak2x2:cell_b@x\n")
+        open(os.path.join(d, "queues", "leak2x2_XS.txt"), "w").write("# the second repair lane\nleak2x2:cell_d\n")
+        open(os.path.join(d, "queues", "leak2x2_XA.txt"), "w").write("# lane XA\nleak2x2:cell_c\n")
+        assert repair_lanes(d) == {"XR": ["cell_a", "cell_b"], "XS": ["cell_d"]}, repair_lanes(d)
     one = [("finished", now - dt.timedelta(hours=20), STEPS)] * 3 + [("running", now - dt.timedelta(hours=3), STEPS // 2)]
     left1, run1 = wave_remaining(one, 10, now, agents=1)
     assert abs(run1 - 6.0) < 1e-9 and abs(left1 - (3 + 6 * 6)) < 1e-9, (left1, run1)   # 3 done, 1 half-way, 6 waves after
