@@ -104,6 +104,15 @@ def repair_lanes(root=ROOT):
     return out
 
 
+def unmeasured_hours(cell_h, fin, waves, agents=AGENTS):
+    """Hours left in a running sweep with no step to measure yet (its runs still labelling).  cell_h is a cell's
+    time on a five-agent lane.  A one-agent repair sweep runs its `waves` seeds in sequence, five times as long,
+    less the seeds already finished (§14.274: XS's first seed, labelling, was given one five-agent cell's time)."""
+    if agents == 1:
+        return cell_h * 5 * (waves - fin) / waves
+    return cell_h
+
+
 def lane_plan(items, status, dur_of, now):
     """[(item, start, end)] for one lane's queue: status[item] = ("done", end) | ("running", hours_left) | None."""
     out, clock = [], now
@@ -303,7 +312,8 @@ def main():
                 out[f] = ("running", w[0] if w else None)
         for f, v in list(out.items()):
             if v[0] == "running" and v[1] is None:
-                out[f] = ("running", dur_of(f))
+                fin = sum(1 for r in st[d][f][1] if r[0] == "finished")
+                out[f] = ("running", unmeasured_hours(dur_of(f), fin, waves, agents))
         return out
     xs = status_of("leak2x2_sweeps", 2)
     fs = status_of("addsel_sweeps", 1)
@@ -374,6 +384,8 @@ def selftest():
     one = [("finished", now - dt.timedelta(hours=20), STEPS)] * 3 + [("running", now - dt.timedelta(hours=3), STEPS // 2)]
     left1, run1 = wave_remaining(one, 10, now, agents=1)
     assert abs(run1 - 6.0) < 1e-9 and abs(left1 - (3 + 6 * 6)) < 1e-9, (left1, run1)   # 3 done, 1 half-way, 6 waves after
+    assert unmeasured_hours(12.6, 0, 10, agents=1) == 63.0 and abs(unmeasured_hours(12.6, 2, 10, agents=1) - 50.4) < 1e-9
+    assert unmeasured_hours(12.6, 0, 2) == 12.6
     # ---- the light cell durations (§14.266) ----
     h = lambda x: now + dt.timedelta(hours=x)
     cfgs = {"A": {"config_path": "c/large_play_v2.yaml", "reward_model_root": "m"}, "B": {"config_path": "c/medium.yaml"}}
