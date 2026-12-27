@@ -164,6 +164,8 @@ def retry(fn, *a, tries=4, **k):
     for i in range(tries):
         try:
             return fn(*a, **k)
+        except TypeError:
+            raise                                    # a shape error, never transient: no back-off (§14.277)
         except Exception as e:                       # noqa: BLE001
             if i == tries - 1:
                 raise
@@ -254,9 +256,15 @@ def backup_run(run, project_dir, files, api_key=None):
                 g.write((json.dumps(r, sort_keys=True, default=_jsonable) + "\n").encode())
     hist = os.path.join(rdir, "history.jsonl.gz")
     _atomic(hist, w)
-    copied_files = []
+    copied_files, files_error = [], None
     if files:
-        for fobj in retry(lambda: list(run.files())):
+        try:
+            listed = retry(lambda: list(run.files()))
+        except TypeError as e:
+            # wandb's file pager fails on a run that never uploaded a file, e.g. one killed before wandb.init
+            # (7cgzy6qm, tujqnwwo; handoff §14.277).  The run is backed up without files, and says why.
+            listed, files_error = [], f"file list not readable: {type(e).__name__}: {e}"
+        for fobj in listed:
             name = os.path.basename(fobj.name)
             if name in SMALL_FILES and (fobj.size or 0) <= MAX_FILE_BYTES:
                 try:
@@ -273,7 +281,7 @@ def backup_run(run, project_dir, files, api_key=None):
             "summary": _plain(run.summary), "fingerprint": fp,
             "history": {"file": "history.jsonl.gz", "rows": len(rows), "keys": keys, "sha256": sha256(hist),
                         "method": method},
-            "files": copied_files,
+            "files": copied_files, "files_error": files_error,
             "backed_up_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")}
     write_json(meta_path, meta)
     return "copied", json.loads(json.dumps(meta, default=_jsonable))
