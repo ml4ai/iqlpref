@@ -1,0 +1,4 @@
+# The 2x2's third one-agent repair lane (gp_reward-priors handoff §14.279): a cell lost on its own lane
+# (superseded, §14.73), re-run whole by ONE agent on ONE GPU, seed after seed.  Launch with GPU=2 (XR has ended there).
+# Launched by queues/leak2x2_repair_launch.sh (LANE=XT GPU=2), on the author's word.
+leak2x2:idx7_std_r16_antmaze_medium_play_pt

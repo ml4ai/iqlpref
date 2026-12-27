@@ -108,5 +108,10 @@
   "file": "leak2x2_sweeps/idx7_std_r128_antmaze_medium_diverse_ens_mean",
   "reason": "seeds 108 (7cgzy6qm) and 109 (tujqnwwo) crashed at their start (heartbeat = created, no step), 2026-12-24 20:17:25 and 20:20:41 UTC; their agents died with them (seed 110 waited unassigned until 20:42); sweep FINISHED, lane XH moved on; re-run whole (§14.73; handoff §14.272)",
   "date": "2026-12-25"
+ },
+ "sa18ukus": {
+  "file": "leak2x2_sweeps/idx7_std_r16_antmaze_medium_play_pt",
+  "reason": "seed 103 (nk35h9l3) crashed at its start (heartbeat = created 2026-12-27 11:10:06 UTC, no step) in wave 1; its agent survived and took seed 106 at 11:14:01, so the run's process had exited; sweep FINISHED (every grid point dispatched); re-run whole (§14.73; handoff §14.279)",
+  "date": "2026-12-27"
  }
 }
