@@ -407,6 +407,324 @@ def cmd_render(a):
 
 
 # --------------------------------------------------------------------------
+# §14.242 item 2: the 2x2's paper quantities; §14.283: the sparsity side read as soon as it is complete
+# --------------------------------------------------------------------------
+ORDER = ("MR", "ENS_MEAN", "PT", "NMR")                    # §14.283: MR's and the ensemble's first (the branch rule)
+SCORING = os.path.join(HERE, "paper", "snapshot_scoring.json")
+REGISTERED = {"sparsity": os.path.join(HERE, "repl_rq1_readout_latest.txt"),      # §14.201
+              "noise": os.path.join(HERE, "repl_rq1n_readout_latest.txt")}         # §14.226
+FACTOR = {"sparsity": 100.0, "noise": 10.0}                # points per halving; points per 10% flipped (§14.243)
+
+
+class only_variants:
+    """Run rq1_readout's own functions over a subset of the datasets (its module-level VARIANTS)."""
+
+    def __init__(self, variants):
+        self.v = tuple(variants)
+
+    def __enter__(self):
+        self.keep, Q.VARIANTS = Q.VARIANTS, self.v
+
+    def __exit__(self, *exc):
+        Q.VARIANTS = self.keep
+
+
+def repl_accuracy(path=SCORING):
+    """The replication's accuracies A, as units 1-10 -- the 2x2 uses the replication's own reward models."""
+    import repl_readout as RP
+    snap = json.load(open(path))
+    return RP.rekey_accuracy({tuple(a["key"][:3]) + (int(a["key"][3]),): a["value"] if a["value"] is not None
+                              else a["reason"] for a in snap["accuracy_repl"]})
+
+
+def a_units(fam, ladder, acc, variants=None):
+    """{variant: [10 slopes of A]} exactly as rq1_readout.family_units computes A, or None if an A is missing."""
+    ax = Q.AXES[ladder]
+    lvls = tuple(ax["levels"]) + (Q.FULL,)
+    out = {}
+    for v in variants or Q.VARIANTS:
+        if not all(isinstance(acc.get((fam, v, lv, s)), float) for lv in lvls for s in Q.SEEDS):
+            return None
+        xs = [ax["x"](v, lv) for lv in lvls]
+        out[v] = [Q.dslope(xs, [acc[(fam, v, lv, s)] for lv in lvls], ax["sign"]) for s in Q.SEEDS]
+    return out
+
+
+def read_registered_form(ladder, std, cand, full, ctrl, acc, variants):
+    """§14.5's reading with rq1_readout's own functions, the slopes, usability and (a)-(c) over `variants` (the
+    datasets whose cells are complete), and the manipulation check over ALL FOUR datasets from the accuracies
+    alone, as the registered reading pools it.  With variants = all four this is rq1_readout.run's reading.
+    Returns ({fam: reading}, use, why); a reading gains "manip_subset" when the subset's own check differs."""
+    task = {v: full.get((v, "task_reward")) for v in variants}
+    zero = {v: ctrl.get((v, "trivial_zero_noterm")) for v in variants}
+    mean = {v: ctrl.get((v, "trivial_mean_noterm")) for v in variants}
+    with only_variants(variants):
+        use, why = Q.usability(task, zero)
+    if use is None:
+        return None, None, why
+    res = {}
+    for fam in Q.FAMILIES:
+        if not hold.shown(fam):
+            continue
+        with only_variants(variants):
+            r = Q.read_family(fam, ladder, std, cand, acc, use, {v: full.get((v, fam)) for v in variants}, zero, mean)
+        if r["status"] == "READ" and tuple(variants) != tuple(Q.VARIANTS):
+            au = a_units(fam, ladder, acc)
+            if au is None:
+                r = {"status": "NOT READ", "why": [f"A missing for the four-dataset manipulation check ({fam})"]}
+            else:
+                m4 = Q.pooled_test(au)
+                if m4["rejects"] != r["manip"]["rejects"]:
+                    r["manip_subset"] = r["manip"]
+                    base = r["verdict"].split("[", 1)[1].rstrip("]") if r["verdict"].startswith("FLAGGED") else r["verdict"]
+                    r["verdict"] = base if m4["rejects"] else \
+                        f"FLAGGED: the manipulation check did not reject, so this is not a sensitivity test [{base}]"
+                r["manip"] = m4
+        res[fam] = r
+    return res, use, None
+
+
+def index7_inputs(arms, refs, full, ctrl):
+    """The index-7 arms in rq1_readout's shapes: with terminals x index 7 as the standard protocol, without
+    terminals x index 7 as the candidate, the task reward at index 7 for usability (§14.242 item 2(i)).  Zero and
+    the mean-constant are constants -- no return range, so index-free -- and are the replication's own cells."""
+    std7, cand7 = arms["with7"], arms["without7"]
+    full7 = {}
+    for v in Q.VARIANTS:
+        for m in FAMS:
+            full7[(v, m)] = cand7.get((v, m, Q.FULL))
+        full7[(v, "task_reward")] = refs.get((v, "cand", 7, "task"))
+    return std7, cand7, full7, ctrl
+
+
+def complete_variants(arms, refs, ladder):
+    """The datasets whose 2x2 cells on this ladder (both index-7 arms, every family) and index-7 task reward are all
+    complete -- the datasets an early reading can use."""
+    lvls = tuple(Q.AXES[ladder]["levels"]) + (Q.FULL,)
+    out = []
+    for v in Q.VARIANTS:
+        cells = [arms[a].get((v, f, lv)) for a in ("with7", "without7") for f in FAMS for lv in lvls]
+        if not any(R.cell_ready(c) for c in cells + [refs.get((v, "cand", 7, "task"))]):
+            out.append(v)
+    return out
+
+
+def check_rule_n(ladder, arms, full, ctrl, acc, log):
+    """§14.242 item 2(ii): the rule-N arms through the same code must reproduce the registered replication reading
+    (§14.201 sparsity, §14.226 noise) exactly -- both rq1_readout.run itself and the subset form used for the early
+    index-7 reading.  Returns the registered reading {fam: reading} (Table 4's rule-N verdicts)."""
+    sys.path.insert(0, os.path.join(HERE, "paper"))
+    import render_verdicts as V
+    want = V.parse_readout(open(REGISTERED[ladder]).read())
+    res, use, uwhy, _ = Q.run(ladder, arms["with0"], arms["without0"], full, ctrl, acc)
+    assert uwhy is None or not uwhy, uwhy
+    V.assert_matches(res, want, f"2x2 item 2(ii) rule N, {ladder}, rq1_readout.run")
+    usable = [v for v in Q.VARIANTS if use[v]["usable"]]
+    three, _, why = read_registered_form(ladder, arms["with0"], arms["without0"], full, ctrl, acc, usable)
+    assert why is None, why
+    V.assert_matches(three, want, f"2x2 item 2(ii) rule N, {ladder}, the subset form over {usable}")
+    log(f"(ii) ASSERTED: the rule-N arms through rq1_readout's code reproduce the registered replication reading "
+        f"({'§14.201' if ladder == 'sparsity' else '§14.226'}) exactly -- every verdict, every pooled estimate and p "
+        f"of the manipulation check, (a), (b) and (c) -- both through rq1_readout.run and through the subset form "
+        f"over the usable datasets ({', '.join(usable)}) used for the early index-7 reading.")
+    return res
+
+
+def pts(x, ladder):
+    return FACTOR[ladder] * x
+
+
+def piv(e, ladder, places=1):
+    """An interval dict (mean, lower, upper) in points."""
+    if e is None:
+        return "n/a"
+    f = lambda x: f"{pts(x, ladder):+.{places}f}"
+    return f"{f(e['mean'])} [{f(e['lower'])}, {f(e['upper'])}]"
+
+
+def report_family(fam, r, ladder, log):
+    if r is None or r["status"] != "READ":
+        log(f"  {fam}: NOT READ -- " + "; ".join((r or {}).get("why", ["no reading"])[:3]))
+        return
+    log(f"  {fam}: VERDICT under index 7: {r['verdict']}")
+    log(f"      manipulation check (A, all 4 datasets): {piv(r['manip']['e'], ladder, 2)}  p = {r['manip']['t']['p']:.4g}  "
+        f"{'REJECTS' if r['manip']['rejects'] else 'does NOT reject'}"
+        + ("   [the three datasets' own check differs: AUTHOR TO NOTE]" if "manip_subset" in r else ""))
+    log(f"      usable (task reward at index 7): {', '.join(r['usable'])}")
+    for part, lab in (("a", "(a) candidate slope"), ("b", "(b) candidate - standard")):
+        if part in r:
+            t = r[part]
+            log(f"      {lab:26s} pooled {piv(t['e'], ladder)}  p = {t['t']['p']:.4g}  {'REJECTS' if t['rejects'] else 'does NOT reject'}"
+                + "   per dataset: " + ", ".join(f"{v} {piv(t['per'][v], ladder)}" for v in t["per"]))
+    if "c" in r and r["c"]:
+        for k in ("zero", "mean"):
+            t = r["c"][k]
+            log(f"      (c) family - {k:4s}            pooled {100 * t['e']['mean']:+.1f} [{100 * t['e']['lower']:+.1f}, "
+                f"{100 * t['e']['upper']:+.1f}] points  p = {t['t']['p']:.4g}  {'REJECTS' if t['rejects'] else 'does NOT reject'}")
+
+
+def report_delta(fam, rd, key, name, ladder, usable, log):
+    e = rd[fam]
+    if e["pooled"] is None:
+        log(f"  {fam}: {name} not complete")
+        return
+    log(f"  {fam}: {name} pooled (usable: {', '.join(usable)}) {piv(e['pooled'][key], ladder)};  per dataset: "
+        + ", ".join(f"{v} {piv(e[v][key], ladder)}" for v in usable if e.get(v)))
+
+
+def table4(regs, idx7, rds, ladders, full=False):
+    """Table 4: per family and ladder, the pooled slope in each of the four cells (points) and the verdict under each
+    normalization.  full=True adds the exact intervals."""
+    def vw(r):
+        if r is None or r.get("status") != "READ":
+            return "n/a"
+        v = r["verdict"]
+        return ("F" if v.startswith("FLAGGED") else "S" if v.startswith("SENSITIVE") else "--")
+    def cell(e, ladder):
+        if e is None:
+            return "n/a"
+        m = f"{pts(e['mean'], ladder):.1f}".replace("-", "$-$")
+        if not full:
+            return m
+        lo, hi = (f"{pts(e[k], ladder):.1f}".replace("-", "$-$") for k in ("lower", "upper"))
+        return f"{m} {{\\footnotesize [{lo}, {hi}]}}"
+    rows = []
+    for ladder in ladders:
+        rows.append(f"  \\multicolumn{{7}}{{@{{}}l}}{{\\textit{{{'Sparsity' if ladder == 'sparsity' else 'Label noise'}}}}} \\\\")
+        for fam in ORDER:
+            p = rds[ladder][fam]["pooled"]
+            cells = [cell(None if p is None else p[k], ladder) for k in ("with0", "with7", "without0", "without7")]
+            rows.append(f"  {FAM_TEX[fam]} & " + " & ".join(cells) + f" & {vw(regs[ladder].get(fam))} & {vw(idx7[ladder].get(fam))} \\\\")
+        rows.append("  \\midrule")
+    rows = rows[:-1]
+    sep = "@{\\hspace{5pt}}" if not full else " "         # 5 pt between columns in one column (§14.285)
+    spec = "@{}l" + "".join(sep + c for c in "rrrr") + "".join(sep + c for c in "cc") + "@{}"
+    return ("\\begin{tabular}{" + spec + "}\n  \\toprule\n"
+            "  & \\multicolumn{2}{c}{With terminals} & \\multicolumn{2}{c}{Without} & \\multicolumn{2}{c}{Verdict} \\\\\n"
+            "  \\cmidrule(lr){2-3}\\cmidrule(lr){4-5}\\cmidrule(l){6-7}\n"
+            "  Family & N & 7 & N & 7 & N & 7 \\\\\n  \\midrule\n" + "\n".join(rows) + "\n  \\bottomrule\n"
+            "  \\multicolumn{7}{@{}l}{\\footnotesize Pooled slopes in points: sparsity per halving,} \\\\\n"
+            "  \\multicolumn{7}{@{}l}{\\footnotesize noise per 10\\% flipped. N: rule N; 7: index 7.} \\\\\n"
+            "  \\multicolumn{7}{@{}l}{\\footnotesize S: sensitive; --: not sensitive; F: flagged.} \\\\\n"
+            "  \\multicolumn{7}{@{}l}{\\footnotesize Three datasets: large-diverse is excluded} \\\\\n"
+            "  \\multicolumn{7}{@{}l}{\\footnotesize by usability.} \\\\\n\\end{tabular}\n")
+
+
+def appendix_table(rd, usable, ladder):
+    """The full 2x2 per dataset, in points: rule N, index 7 and their difference, with and without terminals."""
+    rows = []
+    for fam in ORDER:
+        for v in ("pooled",) + tuple(Q.VARIANTS):
+            e = rd[fam].get(v)
+            lab = "pooled" if v == "pooled" else _SHORT[v] + ("" if v in usable else "$^\\dagger$")
+            def c(k):
+                if e is None:
+                    return "n/a"
+                f = lambda x: f"{pts(x, ladder):.1f}".replace("-", "$-$")
+                return f"{f(e[k]['mean'])} {{\\scriptsize [{f(e[k]['lower'])}, {f(e[k]['upper'])}]}}"
+            rows.append(f"  {FAM_TEX[fam] if v == 'pooled' else ''} & {lab} & "
+                        + " & ".join(c(k) for k in ("with0", "with7", "d_with", "without0", "without7", "d_without")) + " \\\\")
+        rows.append("  \\midrule")
+    rows = rows[:-1]
+    unit = "per halving of the training pairs" if ladder == "sparsity" else "per 10\\% of labels flipped"
+    sep = "@{\\hspace{5pt}}"                       # 5 pt between columns, not 12: the table fits 6.75 in
+    return ("\\begin{tabular}{@{}l" + "".join(sep + "l" for _ in range(7)) + "@{}}\n  \\toprule\n"
+            "  & & \\multicolumn{3}{c}{With terminals} & \\multicolumn{3}{c}{Without terminals} \\\\\n"
+            "  \\cmidrule(lr){3-5}\\cmidrule(lr){6-8}\n"
+            "  Family & Data & N & 7 & 7 $-$ N & N & 7 & 7 $-$ N \\\\\n  \\midrule\n" + "\n".join(rows) + "\n  \\bottomrule\n"
+            f"  \\multicolumn{{8}}{{@{{}}l}}{{\\footnotesize Slopes in points {unit}; exact 95\\% intervals.}} \\\\\n"
+            "  \\multicolumn{8}{@{}l}{\\footnotesize N: rule N; 7: index 7. $^\\dagger$ excluded by usability.} \\\\\n"
+            "  \\multicolumn{8}{@{}l}{\\footnotesize The original study used the leak-free index 1 on medium-play "
+            "for every family; the 2 $\\times$ 2 uses index 7 there.} \\\\\n\\end{tabular}\n")
+
+
+_SHORT = {"medium-play": "m-play", "medium-diverse": "m-div", "large-play": "l-play", "large-diverse": "l-div"}
+
+
+def cmd_item2(a):
+    """The three-dataset reading of one ladder (§14.242 item 2, §14.283), or NOT YET with what is outstanding."""
+    snap, arms, refs, full, ctrl = load(a.snapshot)
+    usable = usable_datasets(full, ctrl)
+    acc = repl_accuracy()
+    ladder = a.ladder
+    print(f"snapshot extracted {snap['meta']['extracted_utc']}; ladder {ladder}")
+    o = outstanding(arms, usable, ladder)
+    ref_missing = [v for v in usable if R.cell_ready(refs.get((v, "cand", 7, "task")))]
+    lines = []
+    log = lines.append
+    reg = check_rule_n(ladder, arms, full, ctrl, acc, log)               # (ii) runs whatever the 2x2's state
+    if o or ref_missing:
+        print(f"NOT YET: {len(o)} usable-dataset 2x2 cell(s) outstanding" +
+              (f"; index-7 task reward not complete on {', '.join(ref_missing)}" if ref_missing else ""))
+        for arm, v, fam, lv, r in o[:10]:
+            print(f"    {arm:9s} {v:15s} {fam:9s} {lv:5s} {r}")
+        print("\n".join(lines))
+        return 0                                  # nothing of the index-7 arms is computed before every cell is complete
+    variants = complete_variants(arms, refs, ladder)
+    std7, cand7, full7, ctrl7 = index7_inputs(arms, refs, full, ctrl)
+    if tuple(variants) == tuple(Q.VARIANTS):
+        res7, use7, why7, _ = Q.run(ladder, std7, cand7, full7, ctrl7, acc)
+        label = f"READING, {ladder.upper()} (all four datasets complete)"
+    else:
+        res7, use7, why7 = read_registered_form(ladder, std7, cand7, full7, ctrl7, acc, variants)
+        label = (f"THREE-DATASET READING, {ladder.upper()}" + (" ONLY" if ladder == "sparsity" else "")
+                 + f"  (datasets complete: {', '.join(variants)}; large-diverse's rows follow when its tails finish)")
+    rd = reading(arms, usable, ladder)
+    out = [label, "No branch is labelled: the author applies the paper's rule (WRITING_PLAN.md section 0).", ""]
+    L = out.append
+    L("1. MR'S AND THE AVERAGING MR ENSEMBLE'S VERDICTS UNDER INDEX 7 (item 2(i), §14.5's code), AND THEIR Δa")
+    if why7:
+        L("  index-7 reading NOT READ: " + "; ".join(why7[:4]))
+    else:
+        L("  usability (task reward at index 7 - zero, without terminals): " + ", ".join(
+            f"{v} {'USABLE' if use7[v]['usable'] else 'EXCLUDED'} ({100 * use7[v]['e']['mean']:+.1f} points, p {use7[v]['t']['p']:.4g})"
+            for v in use7))
+    for fam in ("MR", "ENS_MEAN"):
+        report_family(fam, None if why7 else res7.get(fam), ladder, L)
+        report_delta(fam, rd, "d_without", "Δa (without terminals: index 7 - rule N)", ladder, usable, L)
+    L("")
+    L("2. PT'S AND NMR'S VERDICTS UNDER INDEX 7")
+    for fam in ("PT", "NMR"):
+        report_family(fam, None if why7 else res7.get(fam), ladder, L)
+        report_delta(fam, rd, "d_without", "Δa (without terminals: index 7 - rule N)", ladder, usable, L)
+    L("")
+    L("   Δstd (with terminals: index 7 - rule N), every family")
+    for fam in ORDER:
+        report_delta(fam, rd, "d_with", "Δstd", ladder, usable, L)
+    L("")
+    L("   THE REFERENCES (full data, points, mean ± sd over seeds; every 2x2 cell)")
+    rm = ref_means(refs, full, ctrl)
+    refs_tex = refs_table(rm, usable, lambda s: L(s))
+    L("")
+    L("   THE PER-DATASET ROWS (raw slope units, as the readout's tables)")
+    ladder_tex = ladder_table(rd, usable, lambda s: L(s))
+    L("")
+    L("3. " + lines[0])
+    L("")
+    L("   Rule-N verdicts (the registered replication reading): " + ", ".join(f"{f} {reg[f]['verdict']}" for f in ORDER))
+    print("\n".join(out))
+    regs, idx7, rds = {ladder: reg}, {ladder: ({} if why7 else res7)}, {ladder: rd}
+    files = {"tab_2x2_table4_onecol.tex": table4(regs, idx7, rds, (ladder,)),
+             "tab_2x2_table4_full.tex": table4(regs, idx7, rds, (ladder,), full=True),
+             f"tab_2x2_appendix_{ladder}.tex": appendix_table(rd, usable, ladder),
+             "tab_2x2_refs.tex": refs_tex}
+    m = snap["meta"]
+    head = (f"% Generated by iqlpref results/leak2x2_readout.py item2 --ladder {ladder} from snapshot_2x2.json (extracted "
+            f"{m['extracted_utc']}, iqlpref {m['iqlpref']['commit'][:7]}). {label.split('  ')[0]}. Do not edit by hand.\n")
+    sys.path.insert(0, os.path.join(HERE, "paper"))
+    import icml_style as IS
+    os.makedirs(a.out, exist_ok=True)
+    for name, body in files.items():
+        open(os.path.join(a.out, name), "w").write(head + body)
+        if not a.no_copy:
+            os.makedirs(COPY, exist_ok=True)
+            shutil.copy2(os.path.join(a.out, name), os.path.join(COPY, name))
+        w = IS.tabular_width(body)
+        print(f"  {name}: {w:.2f} pt under \\small (column 234.88, full 487.82)")
+    return 0
+
+
+# --------------------------------------------------------------------------
 def selftest():
     rng = np.random.default_rng(5)
     S = Q.SEEDS
@@ -455,6 +773,49 @@ def selftest():
     assert std7[("large-play", "ENS_MEAN", "r16")] == "A" and cand7[("medium-play", "PT", Q.FULL)] == "B"
     assert refs[("medium-play", "std", 0, "task")] == "C" and refs[("large-diverse", "std", 0, "zero")] == "D"
     assert refs[("large-play", "cand", 7, "motion")] == "E"
+    # ---- item 2 (§14.242, §14.283): the early form equals rq1_readout.run when large-diverse is unusable ----
+    lv_all = tuple(Q.AXES["sparsity"]["levels"]) + (Q.FULL,)
+    arms2 = {a: {} for a in ARMS}
+    full2, ctrl2, acc2 = {}, {}, {}
+    slope = {"with0": 0.010, "with7": 0.0, "without0": 0.020, "without7": 0.035}
+    for i, v in enumerate(Q.VARIANTS):
+        for fam in FAMS:
+            for lv in lv_all:
+                x = Q.AXES["sparsity"]["x"](v, lv)
+                for a, b in slope.items():
+                    arms2[a][(v, fam, lv)] = cell(0.3 + b * x * (1 + 0.1 * i))
+                for s_ in S:
+                    acc2[(fam, v, lv, s_)] = float(0.8 - 0.03 * x + rng.normal(0, 0.003))
+            full2[(v, fam)] = arms2["without0"][(v, fam, Q.FULL)]
+        full2[(v, "task_reward")] = cell(0.5 if v != "large-diverse" else 0.0)
+        ctrl2[(v, "trivial_zero_noterm")] = cell(0.0)
+        ctrl2[(v, "trivial_mean_noterm")] = cell(0.0)
+    for c_ in list(full2.values()) + list(ctrl2.values()):
+        if c_ is not None:
+            c_["scores"] = {k: max(0.0, x) for k, x in c_["scores"].items()}
+    ref, _, uw, _ = Q.run("sparsity", arms2["with7"], arms2["without7"], full2, ctrl2, acc2)
+    assert not uw
+    early, use_e, why = read_registered_form("sparsity", arms2["with7"], arms2["without7"], full2, ctrl2, acc2,
+                                             Q.VARIANTS[:3])
+    assert why is None and Q.VARIANTS == ("medium-play", "medium-diverse", "large-play", "large-diverse")
+    for fam in FAMS:
+        assert ref[fam]["verdict"] == early[fam]["verdict"], (fam, ref[fam]["verdict"], early[fam]["verdict"])
+        for part in ("a", "b"):
+            assert ref[fam][part]["e"] == early[fam][part]["e"] and ref[fam][part]["t"]["p"] == early[fam][part]["t"]["p"]
+        assert ref[fam]["manip"]["e"] == early[fam]["manip"]["e"], fam            # pooled over all four, as registered
+        assert ref[fam]["c"]["zero"]["e"] == early[fam]["c"]["zero"]["e"]
+    assert a_units("MR", "sparsity", acc2) is not None and a_units("MR", "sparsity", {}) is None
+    rd2 = reading(arms2, list(Q.VARIANTS[:3]), "sparsity")
+    for t4 in (table4({"sparsity": ref}, {"sparsity": early}, {"sparsity": rd2}, ("sparsity",)),
+               table4({"sparsity": ref}, {"sparsity": early}, {"sparsity": rd2}, ("sparsity",), full=True),
+               appendix_table(rd2, list(Q.VARIANTS[:3]), "sparsity")):
+        body = t4.split("\\midrule", 1)[1].split("\\bottomrule")[0]
+        assert body.count("\\\\") >= 4 and "n/a" not in body, t4
+    t4 = table4({"sparsity": ref}, {"sparsity": early}, {"sparsity": rd2}, ("sparsity",))
+    mr = [l for l in t4.splitlines() if l.strip().startswith("MR &")][0]
+    assert f"{100 * rd2['MR']['pooled']['without7']['mean']:.1f}" in mr, mr
+    assert complete_variants(arms2, {(v, "cand", 7, "task"): full2[(v, "task_reward")] for v in Q.VARIANTS},
+                             "sparsity") == list(Q.VARIANTS)
     # spec: every file, its index and family
     sp = spec()
     assert len(sp) == 352
@@ -467,7 +828,8 @@ def selftest():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", nargs="?", choices=("extract", "status", "render"))
+    ap.add_argument("cmd", nargs="?", choices=("extract", "status", "render", "item2"))
+    ap.add_argument("--ladder", choices=LADDERS, default="sparsity", help="item2: the ladder to read (§14.283)")
     ap.add_argument("--snapshot", default=SNAPSHOT)
     ap.add_argument("--out", default=OUT)
     ap.add_argument("--no-copy", action="store_true")
@@ -482,6 +844,8 @@ def main():
         return cmd_status(a)
     if a.cmd == "render":
         return cmd_render(a)
+    if a.cmd == "item2":
+        return cmd_item2(a)
     ap.print_help()
     return 0
 
