@@ -113,6 +113,17 @@ def unmeasured_hours(cell_h, fin, waves, agents=AGENTS):
     return cell_h
 
 
+def usable_item(it):
+    return not it.split("antmaze_")[-1].startswith("large_diverse")
+
+
+def sparsity_item(it):
+    """A cell the sparsity-only reading needs (handoff §14.283): on a usable dataset and not on the noise ladder --
+    the sparsity levels, the full-data cells and the references (task, zero, motion), which both ladders share."""
+    import re
+    return usable_item(it) and not re.search(r"_n0[0-9]+_", it)
+
+
 def lane_plan(items, status, dur_of, now):
     """[(item, start, end)] for one lane's queue: status[item] = ("done", end) | ("running", hours_left) | None."""
     out, clock = [], now
@@ -130,7 +141,7 @@ def lane_plan(items, status, dur_of, now):
 
 def simulate(x_lanes, f_lanes, clite_end, pc, now):
     """The box's order.  x_lanes: {lane: (items, status, started?)}; f_lanes: {lane: end}; pc: dict with
-    train_hours and cell_hours (per GA-GI queue of 8).  Returns per-lane (usable_end, end) and pc times."""
+    train_hours and cell_hours (per GA-GI queue of 8).  Returns per-lane (usable_end, end, sparsity_end) and pc times."""
     ends, plans = {}, {}
     for L, (items, status, started, dur_of) in x_lanes.items():
         if started:
@@ -142,12 +153,13 @@ def simulate(x_lanes, f_lanes, clite_end, pc, now):
         plans[L] = lane_plan(items, status, dur_of, when + dt.timedelta(minutes=1))
     res = {}
     for L, p in plans.items():
-        usable = [e for it, _, e in p if not it.split("antmaze_")[-1].startswith("large_diverse")]
-        res[L] = (max(usable) if usable else None, p[-1][2] if p else None)
+        usable = [e for it, _, e in p if usable_item(it)]
+        sp = [e for it, _, e in p if sparsity_item(it)]
+        res[L] = (max(usable) if usable else None, p[-1][2] if p else None, max(sp) if sp else None)
     pc_out = None
     if pc and len(plans) == len(x_lanes):
         last_x_start = max((p[0][1] or now) for p in plans.values() if p)
-        lane_ends = sorted(e for _, e in res.values())
+        lane_ends = sorted(e for _, e, _ in res.values())
         free_after = [e for e in lane_ends if e >= last_x_start] or lane_ends
         train_start = free_after[0]
         train_end = train_start + dt.timedelta(hours=pc["train_hours"])
@@ -349,18 +361,22 @@ def main():
     res, pc_out = simulate(x_lanes, f_ends, c_end, pc, now)
     print("\nTHE 2x2, per lane: (a) last usable-dataset cell ends, (b) lane ends")
     for L in LK.LANES:
-        u, e = res.get(L, (None, None))
+        u, e, _ = res.get(L, (None, None, None))
         print(f"  {L}: (a) {fmt(u)}   (b) {fmt(e)}" + ("" if x_lanes[L][2] else "   [not started: waits for a freed lane]"))
     r_ends = {}
     for L, items in rl.items():
         p = lane_plan(items, {i: rs[i] for i in items if i in rs}, lambda it: dur_of(it) * 5, now)
         r_ends[L] = p[-1][2] if p else None
-        u = [e for it, _, e in p if not it.split("antmaze_")[-1].startswith("large_diverse")]
-        res_r = (max(u) if u else None, r_ends[L])
+        u = [e for it, _, e in p if usable_item(it)]
+        sp = [e for it, _, e in p if sparsity_item(it)]
+        res_r = (max(u) if u else None, r_ends[L], max(sp) if sp else None)
         print(f"  {L} (repair, one agent): {', '.join(items)}   ends {fmt(res_r[1])}")
         res[L] = res_r
-    early = max(u for u, _ in res.values() if u) if res else None
-    print(f"\nTHE EARLY (THREE-DATASET) READING: possible from {fmt(early)}")
+    early = max(u for u, _, _ in res.values() if u) if res else None
+    sp_end = max(x for _, _, x in res.values() if x) if res else None
+    print(f"\nTHE SPARSITY-ONLY READING (§14.283; every usable-dataset sparsity and reference cell, the repairs "
+          f"included): " + ("possible NOW (all done)" if sp_end and sp_end <= now else f"possible from {fmt(sp_end)}"))
+    print(f"THE EARLY (THREE-DATASET) READING, NOISE: possible from {fmt(early)}")
     if pc_out:
         ok = pc_out["end"] <= DEADLINE
         print(f"POSITIVE CONTROL (current order): training {fmt(pc_out['train_start'])} -> {fmt(pc_out['train_end'])} "
@@ -386,6 +402,11 @@ def selftest():
     assert abs(run1 - 6.0) < 1e-9 and abs(left1 - (3 + 6 * 6)) < 1e-9, (left1, run1)   # 3 done, 1 half-way, 6 waves after
     assert unmeasured_hours(12.6, 0, 10, agents=1) == 63.0 and abs(unmeasured_hours(12.6, 2, 10, agents=1) - 50.4) < 1e-9
     assert unmeasured_hours(12.6, 0, 2) == 12.6
+    # ---- the sparsity-only reading's cells (§14.283) ----
+    assert sparsity_item("idx7_std_r16_antmaze_medium_play_pt") and sparsity_item("idx0_std_zero_antmaze_medium_diverse")
+    assert sparsity_item("idx7_std_full_antmaze_large_play_task") and sparsity_item("idx7_cand_r128_antmaze_large_play_mr")
+    assert not sparsity_item("idx7_cand_n01_antmaze_medium_play_mr") and not sparsity_item("idx7_std_n045_antmaze_large_play_pt")
+    assert not sparsity_item("idx7_std_r16_antmaze_large_diverse_pt")
     # ---- the light cell durations (§14.266) ----
     h = lambda x: now + dt.timedelta(hours=x)
     cfgs = {"A": {"config_path": "c/large_play_v2.yaml", "reward_model_root": "m"}, "B": {"config_path": "c/medium.yaml"}}
@@ -411,7 +432,7 @@ def selftest():
     x = {"XA": (items, status, True, lambda _: 10.0), "XB": (items, {}, True, lambda _: 10.0),
          "XG": (items, {}, False, lambda _: 10.0)}
     res, pc = simulate(x, {"FB": now + dt.timedelta(hours=5)}, None, {"train_hours": 4.0, "cell_hours": 1.0}, now)
-    assert res["XA"] == (now + dt.timedelta(hours=12), now + dt.timedelta(hours=22))
+    assert res["XA"] == (now + dt.timedelta(hours=12), now + dt.timedelta(hours=22), now + dt.timedelta(hours=12))
     assert res["XG"][1] == now + dt.timedelta(hours=5, minutes=1) + dt.timedelta(hours=40)
     assert res["XG"][0] == now + dt.timedelta(hours=5, minutes=1) + dt.timedelta(hours=30)
     assert pc["train_start"] == now + dt.timedelta(hours=22) and pc["train_end"] == now + dt.timedelta(hours=26)
