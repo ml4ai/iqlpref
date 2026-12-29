@@ -111,6 +111,13 @@ def _cacheable(run):
     return path, n
 
 
+def _complete(scores, metric):
+    """Cache only a whole curve.  W&B's sampled history can lag a just-finished run by its last row (2026-12-29:
+    3mrcbuy5 and styyyyfk were cached at 199 points, their step 1,000,000 not yet indexed; §14.287), so a short
+    curve is fetched again next time instead of being frozen.  Metrics other than the score are not checked."""
+    return metric != METRIC or len(scores) == EVAL_POINTS
+
+
 def _cache_file(path, metric):
     return os.path.join(CURVE_CACHE, path.replace("/", "__") + f"__{metric}.json")
 
@@ -129,7 +136,7 @@ def run_curve(run, metric=METRIC, samples=100000):
     if f and os.path.exists(f):
         try:
             d = json.load(open(f))
-            if d.get("history_lines") == key[1] and d.get("state") == "finished":
+            if d.get("history_lines") == key[1] and d.get("state") == "finished" and _complete(d["scores"], metric):
                 cached = (d["steps"], d["scores"])
         except (OSError, ValueError, KeyError):
             cached = None
@@ -140,7 +147,7 @@ def run_curve(run, metric=METRIC, samples=100000):
     out = ([r["_step"] for r in rows], [r[metric] for r in rows])
     if cached is not None:
         assert [list(cached[0]), list(cached[1])] == [list(out[0]), list(out[1])], f"curve cache differs: {key[0]}"
-    if f and cached is None:
+    if f and cached is None and _complete(out[1], metric):
         os.makedirs(CURVE_CACHE, exist_ok=True)
         tmp = f"{f}.{os.getpid()}.tmp"
         json.dump({"path": key[0], "state": "finished", "history_lines": key[1], "metric": metric,
@@ -194,6 +201,7 @@ def select_normalization(scored, expected_indices=range(8)):
 
 
 def _selftest():
+    global CURVE_CACHE, EVAL_POINTS
     rng = np.random.default_rng(0)
     curve = list(rng.uniform(0, 1, EVAL_POINTS))
     assert math.isclose(score_curve(curve), float(np.mean(curve[-10:])))
@@ -232,8 +240,8 @@ def _selftest():
         def history(self, **k):
             _Run.calls += 1
             return list(self.rows)
-    global CURVE_CACHE
-    keep, keep_env = CURVE_CACHE, dict(os.environ)
+    keep, keep_env, keep_pts = CURVE_CACHE, dict(os.environ), EVAL_POINTS
+    EVAL_POINTS = 2                                   # the toy curves below are whole at 2 points
     with tempfile.TemporaryDirectory() as d:
         CURVE_CACHE = d
         os.environ.pop("IQL_CURVE_CACHE", None)
@@ -247,6 +255,12 @@ def _selftest():
             run_curve(_Run(cfg={"mr_ensemble": True, "mr_alpha": 0.95}, path=("e", "p", "r4")))
             run_curve(_Run(cfg={"mr_ensemble": True, "mr_alpha": 0.0}, path=("e", "p", "r5")))
             assert sorted(os.listdir(d)) == ["e__p__r1__mean_score.json", "e__p__r5__mean_score.json"], os.listdir(d)
+            # a short curve (W&B's index lagging a finished run) is returned but never cached (§14.287)
+            c0 = _Run.calls
+            short = _Run(path=("e", "p", "r6"), rows=[{"_step": 1, METRIC: 0.25}])
+            assert run_curve(short) == ([1], [0.25]) and run_curve(short) == ([1], [0.25]) and _Run.calls == c0 + 2
+            assert "e__p__r6__mean_score.json" not in os.listdir(d)
+            assert not _complete([0.1], METRIC) and _complete([0.1, 0.2], METRIC) and _complete([0.1], "x")
             os.environ["IQL_CURVE_CACHE_VERIFY"] = "1"
             run_curve(_Run(n=4))                                                          # equal: passes
             try:
@@ -259,7 +273,7 @@ def _selftest():
             run_curve(_Run(n=4))
             assert _Run.calls == c0 + 1
         finally:
-            CURVE_CACHE = keep
+            CURVE_CACHE, EVAL_POINTS = keep, keep_pts
             os.environ.clear()
             os.environ.update(keep_env)
     print("iql_score self-test: PASS")
