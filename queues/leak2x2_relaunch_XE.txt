@@ -1,0 +1,25 @@
+# The 2x2's relaunch after the box's shutdown (gp_reward-priors handoff §14.288-§14.290): lane XE, 21 cells left, GPUs "0 1 2 4 5".
+# Written by results/outage_scan.py --relaunch from the scan of 2026-12-30 03:36 UTC: every cell of queues/leak2x2_XE.txt not COMPLETE, in its order.
+# Launched by queues/leak2x2_relaunch.sh, on the author's word.
+# replaces sks9n8o7 (damaged at the shutdown: finished seeds []; re-run whole)
+leak2x2:idx7_std_n01_antmaze_medium_diverse_ens_mean
+leak2x2:idx7_cand_n02_antmaze_medium_diverse_pt
+leak2x2:idx7_std_n02_antmaze_medium_diverse_nmr
+leak2x2:idx7_cand_n03_antmaze_medium_diverse_mr
+leak2x2:idx7_std_n03_antmaze_medium_diverse_pt
+leak2x2:idx7_cand_n03_antmaze_medium_diverse_ens_mean
+leak2x2:idx7_std_n04_antmaze_medium_diverse_mr
+leak2x2:idx7_cand_n04_antmaze_medium_diverse_nmr
+leak2x2:idx7_std_n04_antmaze_medium_diverse_ens_mean
+leak2x2:idx7_cand_n045_antmaze_medium_diverse_pt
+leak2x2:idx7_std_n045_antmaze_medium_diverse_nmr
+leak2x2:idx0_cand_motion_antmaze_large_diverse
+leak2x2:idx7_std_full_antmaze_large_diverse_nmr
+leak2x2:idx7_cand_r128_antmaze_large_diverse_ens_mean
+leak2x2:idx7_std_r64_antmaze_large_diverse_ens_mean
+leak2x2:idx7_cand_r16_antmaze_large_diverse_mr
+leak2x2:idx7_std_n01_antmaze_large_diverse_mr
+leak2x2:idx7_cand_n02_antmaze_large_diverse_pt
+leak2x2:idx7_std_n03_antmaze_large_diverse_pt
+leak2x2:idx7_cand_n04_antmaze_large_diverse_nmr
+leak2x2:idx7_std_n045_antmaze_large_diverse_nmr

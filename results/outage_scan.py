@@ -14,8 +14,13 @@ parameters) through phase2_sweeps.iql_sweeps (superseded sweeps skipped, the bac
 Per lane (its queue file, in queue order), the cells in each class, and the box's last heartbeat (when it stopped).
 No score is read: states and times only.
 
-    python results/outage_scan.py [--stale-hours 2] [--out FILE]
+    python results/outage_scan.py [--stale-hours 2] [--out FILE] [--relaunch]
     python results/outage_scan.py --selftest
+
+--relaunch writes queues/leak2x2_relaunch_<lane>.txt for each of the nine lanes (handoff §14.290): every cell of the
+lane's own queue that is not COMPLETE, in the queue's order, each DAMAGED cell preceded by a "# replaces <sweep>"
+line that queues/leak2x2_relaunch.sh checks against results/superseded_sweeps.json.  Repair-lane cells (XR, XS)
+are skipped there: complete.  A lane with nothing left gets no file.
 """
 
 import argparse
@@ -129,19 +134,60 @@ def report(files, by_file, last_hb, now, out=print):
     return cls
 
 
+def relaunch_queues(cls, lanes, gpus, scan_time, root=ROOT):
+    """{lane: text} of the relaunch queue files; cls = report()'s {file: (class, sweep record or None)}."""
+    out = {}
+    moved = set()
+    for L, items in queues().items():
+        if L not in lanes:
+            moved.update(items)                                  # a repair lane's cells (XR, XS): complete there
+    for L in lanes:
+        q = os.path.join(root, "queues", f"leak2x2_{L}.txt")
+        items = [x.strip().split(":", 1)[1].split("@")[0] for x in open(q) if x.strip() and not x.startswith("#")]
+        body = []
+        for i in items:
+            k, rec = cls[i]
+            if k == "COMPLETE" or (i in moved and k == "COMPLETE"):
+                continue
+            if k == "DAMAGED":
+                _, fin, dmg, oth = rec["class"]
+                body.append(f"# replaces {rec['sweep']} (damaged at the shutdown: finished seeds {fin}; re-run whole)")
+            elif k == "PENDING":
+                raise SystemExit(f"{L}: {i} has a PENDING sweep ({rec['sweep']}): something still runs; not writing")
+            body.append(f"leak2x2:{i}")
+        if not any(not b.startswith("#") for b in body):
+            continue
+        n = sum(1 for b in body if not b.startswith("#"))
+        out[L] = (f"# The 2x2's relaunch after the box's shutdown (gp_reward-priors handoff §14.288-§14.290): lane {L}, "
+                  f"{n} cells left, GPUs \"{gpus[L]}\".\n"
+                  f"# Written by results/outage_scan.py --relaunch from the scan of {scan_time:%Y-%m-%d %H:%M UTC}: every "
+                  f"cell of queues/leak2x2_{L}.txt not COMPLETE, in its order.\n"
+                  f"# Launched by queues/leak2x2_relaunch.sh, on the author's word.\n" + "\n".join(body) + "\n")
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--stale-hours", type=float, default=STALE_H)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--relaunch", action="store_true", help="write queues/leak2x2_relaunch_<lane>.txt (§14.290)")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
     if a.selftest:
         return selftest()
     files, by_file, last_hb, now = scan(a.stale_hours)
     lines = []
-    report(files, by_file, last_hb, now, out=lambda s: (print(s), lines.append(s)))
+    cls = report(files, by_file, last_hb, now, out=lambda s: (print(s), lines.append(s)))
     if a.out:
         open(a.out, "w").write("\n".join(lines) + "\n")
+    if a.relaunch:
+        import leak2x2 as LK
+        texts = relaunch_queues(cls, list(LK.LANES), LK.LANES, now)
+        for L, txt in texts.items():
+            path = os.path.join(ROOT, "queues", f"leak2x2_relaunch_{L}.txt")
+            open(path, "w").write(txt)
+            print(f"wrote {os.path.relpath(path, ROOT)}: {sum(1 for x in txt.splitlines() if x.startswith('leak2x2:'))} cells, "
+                  f"{sum(1 for x in txt.splitlines() if x.startswith('# replaces'))} damaged")
     return 0
 
 
@@ -160,6 +206,26 @@ def selftest():
     assert classify(crash, want, now)[:3] == ("DAMAGED", want[:9], [110])
     rerun = crash + [(110, "finished", h(1))]                 # a seed crashed then finished: counts as finished
     assert classify(rerun, want, now)[0] == "COMPLETE"
+    # ---- the relaunch queues (§14.290) ----
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "queues"))
+        open(os.path.join(d, "queues", "leak2x2_XA.txt"), "w").write("# lane XA\nleak2x2:a\nleak2x2:b\nleak2x2:c\nleak2x2:d\n")
+        open(os.path.join(d, "queues", "leak2x2_XB.txt"), "w").write("# lane XB\nleak2x2:e\n")
+        rec = {"sweep": "sw1", "class": ("DAMAGED", [101], [102], [103])}
+        cls = {"a": ("COMPLETE", None), "b": ("DAMAGED", rec), "c": ("NOT LAUNCHED", None), "d": ("NOT LAUNCHED", None),
+               "e": ("COMPLETE", None)}
+        global ROOT
+        keep, ROOT = ROOT, d
+        try:
+            out = relaunch_queues(cls, ["XA", "XB"], {"XA": "0 1", "XB": "2 3"}, now, root=d)
+        finally:
+            ROOT = keep
+        assert set(out) == {"XA"}, out                            # XB has nothing left: no file
+        lines = [x for x in out["XA"].splitlines() if not x.startswith("# The") and not x.startswith("# Written")
+                 and not x.startswith("# Launched")]
+        assert lines == ["# replaces sw1 (damaged at the shutdown: finished seeds [101]; re-run whole)", "leak2x2:b",
+                         "leak2x2:c", "leak2x2:d"], lines
     print("selftest OK")
     return 0
 

@@ -1,3 +1,5 @@
+# RETIRED 2026-12-30 (handoff §14.290): the box shut down mid-run; the cell is re-run whole on its own lane XD, first in
+# XD's relaunch queue (the author's choice, §14.289-§14.290).  Kept for the record; no tool reads queues/retired/.
 # The 2x2's third one-agent repair lane (gp_reward-priors handoff §14.279): a cell lost on its own lane
 # (superseded, §14.73), re-run whole by ONE agent on ONE GPU, seed after seed.  Launch with GPU=2 (XR has ended there).
 # Launched by queues/leak2x2_repair_launch.sh (LANE=XT GPU=2), on the author's word.
