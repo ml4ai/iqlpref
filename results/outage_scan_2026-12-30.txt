@@ -1,0 +1,46 @@
+OUTAGE SCAN (read-only), 2026-12-30 03:01 UTC. Last heartbeat of any 2x2 run: 2026-12-29 19:27 UTC
+352 files: COMPLETE 154, DAMAGED 10, PENDING 0, NOT LAUNCHED 188
+
+XA: 40 cells -- COMPLETE 18, DAMAGED 1, NOT LAUNCHED 21
+    DAMAGED  idx7_cand_n01_antmaze_medium_play_ens_mean              sweep 4vxqydx6 (RUNNING): finished seeds [101, 102, 103, 104, 105]; damaged [106, 107, 108, 109, 110]; other []
+    NOT LAUNCHED: 21, first idx7_std_n02_antmaze_medium_play_mr
+
+XB: 40 cells -- COMPLETE 18, DAMAGED 1, NOT LAUNCHED 21
+    DAMAGED  idx7_cand_n01_antmaze_medium_diverse_ens_mean           sweep 47os25dc (RUNNING): finished seeds [101, 102, 103, 104, 105]; damaged [106, 107, 108, 109, 110]; other []
+    NOT LAUNCHED: 21, first idx7_std_n02_antmaze_medium_diverse_mr
+
+XC: 40 cells -- COMPLETE 17, DAMAGED 1, NOT LAUNCHED 22
+    DAMAGED  idx7_std_n01_antmaze_large_play_pt                      sweep 14f37t26 (RUNNING): finished seeds [101, 102, 103, 104, 105]; damaged [106, 107, 108, 109, 110]; other []
+    NOT LAUNCHED: 22, first idx7_cand_n01_antmaze_large_play_ens_mean
+
+XD: 39 cells -- COMPLETE 17, DAMAGED 2, NOT LAUNCHED 20
+    DAMAGED  idx7_std_r16_antmaze_medium_play_pt                     sweep lo3a1spu (RUNNING): finished seeds [101, 102, 103, 104, 105, 106, 107]; damaged [108]; other [109, 110]
+    DAMAGED  idx7_std_n01_antmaze_medium_play_ens_mean               sweep aowv4fmi (RUNNING): finished seeds [101, 104]; damaged [102, 103, 105, 106, 107]; other [108, 109, 110]
+    NOT LAUNCHED: 20, first idx7_cand_n02_antmaze_medium_play_pt
+
+XE: 39 cells -- COMPLETE 18, DAMAGED 1, NOT LAUNCHED 20
+    DAMAGED  idx7_std_n01_antmaze_medium_diverse_ens_mean            sweep sks9n8o7 (RUNNING): finished seeds []; damaged [101, 102, 103, 104, 105]; other [106, 107, 108, 109, 110]
+    NOT LAUNCHED: 20, first idx7_cand_n02_antmaze_medium_diverse_pt
+
+XF: 39 cells -- COMPLETE 17, DAMAGED 1, NOT LAUNCHED 21
+    DAMAGED  idx7_cand_n01_antmaze_large_play_nmr                    sweep a07cif5q (RUNNING): finished seeds [101, 102, 103, 104, 105]; damaged [106, 107, 108, 109, 110]; other []
+    NOT LAUNCHED: 21, first idx7_std_n01_antmaze_large_play_ens_mean
+
+XG: 39 cells -- COMPLETE 17, DAMAGED 1, NOT LAUNCHED 21
+    DAMAGED  idx7_std_n01_antmaze_medium_play_nmr                    sweep 7ql9v960 (RUNNING): finished seeds []; damaged [101, 102, 103, 104, 105]; other [106, 107, 108, 109, 110]
+    NOT LAUNCHED: 21, first idx7_cand_n02_antmaze_medium_play_mr
+
+XH: 38 cells -- COMPLETE 16, DAMAGED 1, NOT LAUNCHED 21
+    DAMAGED  idx7_cand_n01_antmaze_medium_diverse_pt                 sweep ipc0w91t (RUNNING): finished seeds [101, 102, 103, 104, 105]; damaged [106, 107, 108, 109, 110]; other []
+    NOT LAUNCHED: 21, first idx7_std_n01_antmaze_medium_diverse_nmr
+
+XI: 38 cells -- COMPLETE 16, DAMAGED 1, NOT LAUNCHED 21
+    DAMAGED  idx7_cand_n01_antmaze_large_play_pt                     sweep wl73si10 (RUNNING): finished seeds []; damaged [101, 102, 103, 104, 105]; other [106, 107, 108, 109, 110]
+    NOT LAUNCHED: 21, first idx7_std_n01_antmaze_large_play_nmr
+
+XR: 1 cells -- COMPLETE 1
+
+XS: 1 cells -- COMPLETE 1
+
+XT: 1 cells -- DAMAGED 1
+    DAMAGED  idx7_std_r16_antmaze_medium_play_pt                     sweep lo3a1spu (RUNNING): finished seeds [101, 102, 103, 104, 105, 106, 107]; damaged [108]; other [109, 110]
